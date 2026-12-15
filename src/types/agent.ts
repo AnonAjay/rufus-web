@@ -14,6 +14,8 @@ export interface ChatMessage {
     risk: string;
     status: 'pending' | 'approved' | 'denied';
     initialExpiresInSeconds?: number;
+    toolName?: string;
+    editableText?: string;
   };
 }
 
@@ -23,6 +25,7 @@ export interface AgentChatResponse {
   action_type?: string;
   confidence?: number;
   actions: string[];
+  authorization?: ChatMessage['authorization'];
 }
 
 export interface AgentVoiceResponse {
@@ -34,6 +37,7 @@ export interface AgentVoiceResponse {
   audio_base64: string;
   audio_mime_type: string;
   actions: string[];
+  authorization?: ChatMessage['authorization'];
 }
 
 export interface SystemStatus {

@@ -58,6 +58,7 @@ export const useAgentChat = (initialSessionId?: string) => {
           confidence: m.confidence,
           modelUsed: m.modelUsed,
           accuracy: m.accuracy,
+          authorization: m.authorization,
         }));
         setMessages(loadedMessages);
       }
@@ -172,6 +173,7 @@ export const useAgentChat = (initialSessionId?: string) => {
           actionType: (data.action_type as "speech" | "action") || undefined,
           confidence: data.confidence,
           modelUsed: data.model_used,
+          authorization: data.authorization,
         };
 
         setMessages((prev) => [...prev, rufusMsg]);
@@ -237,6 +239,7 @@ export const useAgentChat = (initialSessionId?: string) => {
           actionType: (data.action_type as "speech" | "action") || undefined,
           confidence: data.confidence,
           modelUsed: data.model_used,
+          authorization: data.authorization,
         };
 
         setMessages((prev) => [...prev, userMsg, rufusMsg]);
@@ -270,6 +273,67 @@ export const useAgentChat = (initialSessionId?: string) => {
     [sessionId, fetchSessions]
   );
 
+  const decideApproval = useCallback(
+    async (messageId: string, decision: "approved" | "denied" | "edited", details?: string) => {
+      if (decision === "edited") {
+        // Keep edited draft locally until user clicks Approve
+        return;
+      }
+
+      const nextStatus = decision === "approved" ? "approved" : "denied";
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.authorization
+            ? { ...m, authorization: { ...m.authorization, status: nextStatus } }
+            : m
+        )
+      );
+
+      // Timeout expiry auto-clears in SQLite via TTL; avoid posting a false user denial turn
+      if (decision === "denied" && details === "Expired (Timeout)") {
+        return;
+      }
+
+      setIsLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(`${API_BASE_URL}/agent/approvals/decide`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: sessionId,
+            decision,
+            edited_text: decision === "approved" ? details : undefined,
+            persona: "companion",
+          }),
+        });
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          throw new Error(errorData.detail || `Server responded with status ${res.status}`);
+        }
+        const data: AgentChatResponse = await res.json();
+        const followUpMsg: ChatMessage = {
+          id: `rufus-${Date.now()}`,
+          sender: "rufus",
+          text: data.reply,
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          actions: data.actions,
+          actionType: (data.action_type as "speech" | "action") || undefined,
+          confidence: data.confidence,
+          modelUsed: data.model_used,
+        };
+        setMessages((prev) => [...prev, followUpMsg]);
+        fetchSessions();
+      } catch (err: any) {
+        const errMsg = err?.message || "Failed to submit authorization decision.";
+        setError(errMsg);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [sessionId, fetchSessions]
+  );
+
   return {
     messages,
     sessions,
@@ -278,6 +342,7 @@ export const useAgentChat = (initialSessionId?: string) => {
     error,
     sendMessage,
     sendVoiceMessage,
+    decideApproval,
     loadSession,
     newSession,
     deleteSession,

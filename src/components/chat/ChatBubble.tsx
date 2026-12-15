@@ -7,9 +7,14 @@ import "./ChatBubble.css";
 
 export interface ChatBubbleProps {
   message: ChatMessage;
+  onApprovalDecision?: (
+    messageId: string,
+    decision: "approved" | "denied" | "edited",
+    details?: string
+  ) => void;
 }
 
-export const ChatBubble: React.FC<ChatBubbleProps> = ({ message }) => {
+export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, onApprovalDecision }) => {
   const isUser = message.sender === "user";
 
   if (isUser) {
@@ -39,7 +44,7 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message }) => {
   const confidenceText =
     message.confidence !== undefined
       ? `${(message.confidence * 100).toFixed(1)}%`
-      : message.accuracy || "97.6%";
+      : message.accuracy || "—";
 
   return (
     <div className="chat-row rufus-row">
@@ -64,21 +69,27 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message }) => {
           </div>
         </div>
 
-        {/* Response Body Text */}
-        <div className="rufus-dialog-body">
-          <MarkdownRenderer content={message.text} />
-        </div>
-
-        {/* Optional Security Guardrail Box (HITL Action Authorization) */}
-        {message.authorization && (
-          <div className="rufus-dialog-security-wrapper">
-            <SecurityApprovalBox
-              task={message.authorization.task}
-              risk={message.authorization.risk}
-              initialStatus={message.authorization.status}
-              initialExpiresInSeconds={message.authorization.initialExpiresInSeconds}
-            />
+        {/* Response Body Text (hidden when structured HITL card replaces redundant 'authorize below' copy) */}
+        {!message.authorization && (
+          <div className="rufus-dialog-body">
+            <MarkdownRenderer content={message.text} />
           </div>
+        )}
+
+        {/* Inline HITL Action Authorization */}
+        {message.authorization && (
+          <SecurityApprovalBox
+            id={message.authorization.id}
+            task={message.authorization.task}
+            risk={message.authorization.risk}
+            toolName={message.authorization.toolName}
+            editableText={message.authorization.editableText}
+            initialStatus={message.authorization.status}
+            initialExpiresInSeconds={message.authorization.initialExpiresInSeconds}
+            onDecision={(decision, details) =>
+              onApprovalDecision?.(message.id, decision, details)
+            }
+          />
         )}
 
         {/* Bottom Footer: Super Small Barely Visible Confidence Text */}

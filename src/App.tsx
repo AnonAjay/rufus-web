@@ -23,6 +23,7 @@ export const App: React.FC = () => {
     isLoading,
     sendMessage,
     sendVoiceMessage,
+    decideApproval,
     loadSession,
     newSession,
     deleteSession,
@@ -82,7 +83,11 @@ export const App: React.FC = () => {
                       {messages
                         .filter((msg) => msg.id !== "initial-welcome" && !msg.text.includes("Woof! I'm Rufus"))
                         .map((msg) => (
-                          <ChatBubble key={msg.id} message={msg} />
+                          <ChatBubble
+                            key={msg.id}
+                            message={msg}
+                            onApprovalDecision={decideApproval}
+                          />
                         ))}
                       {isLoading && <ThinkingIndicator />}
                     </>
