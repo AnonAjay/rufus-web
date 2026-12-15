@@ -9,6 +9,7 @@ import { CommandBar } from "./components/chat/CommandBar";
 import { HistoryView } from "./components/history/HistoryView";
 import { FocusTimers } from "./components/productivity/FocusTimers";
 import { TasksReminders } from "./components/productivity/TasksReminders";
+import { CalendarView } from "./components/productivity/CalendarView";
 import { AppsSkillsView } from "./components/apps/AppsSkillsView";
 import { StuntsView } from "./components/stunts/StuntsView";
 import { MemoryView } from "./components/memory/MemoryView";
@@ -144,6 +145,16 @@ export const App: React.FC = () => {
               />
             )}
 
+            {/* TAB: CALENDAR (80/20 Unified View) */}
+            {activeTab === "calendar" && (
+              <CalendarView
+                onStartFocusOnTask={(taskTitle) => {
+                  setActiveFocusTask(taskTitle);
+                  setActiveTab("focus");
+                }}
+              />
+            )}
+
             {/* TAB 8: STUNTS */}
             {activeTab === "stunts" && <StuntsView />}
 
@@ -152,7 +163,6 @@ export const App: React.FC = () => {
 
             {/* TAB 10: LOCKED ROADMAP CAPABILITIES */}
             {(activeTab === "missions" ||
-              activeTab === "calendar" ||
               activeTab === "smart-home" ||
               activeTab === "robot-telemetry" ||
               activeTab === "mood" ||
@@ -163,7 +173,7 @@ export const App: React.FC = () => {
             {/* TAB 12: SETTINGS */}
             {activeTab === "settings" && (
               <div className="views-generic-container">
-                <h3 style={{ margin: "0 0 14px 0", fontSize: 15, color: "#f8fafc" }}>System & Inference Settings</h3>
+                <h1 style={{ margin: "0 0 18px 0", fontSize: 28, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.15, color: "#f8fafc" }}>Settings</h1>
                 <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                   <div className="telemetry-card">
                     <span className="telemetry-title">Primary LLM Provider</span>

@@ -27,7 +27,12 @@ export const AppsSkillsView: React.FC = () => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        return JSON.parse(saved);
+        const parsed: IntegrationItem[] = JSON.parse(saved);
+        // Remove retired static placeholder and append newly introduced MCP presets cleanly
+        const filtered = parsed.filter((item) => item.id !== "skill-focus");
+        const existingIds = new Set(filtered.map((item) => item.id));
+        const missingPresets = INITIAL_INTEGRATIONS.filter((preset) => !existingIds.has(preset.id));
+        return [...filtered, ...missingPresets];
       }
     } catch (e) {
       console.warn("Failed to read saved integrations from localStorage:", e);
