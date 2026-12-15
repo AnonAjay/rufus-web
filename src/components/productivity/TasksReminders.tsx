@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import "./TasksReminders.css";
+import { subscribeProductivitySync } from "../../utils/productivitySync";
 
 export type TaskPriority = "normal" | "high" | "urgent";
 export type TaskCategory = "engineering" | "robotics" | "daily" | "personal";
@@ -87,8 +88,7 @@ export const TasksReminders: React.FC<TasksRemindersProps> = ({ onStartFocusOnTa
 
   useEffect(() => {
     fetchTasks(activeFilter);
-    const id = window.setInterval(() => fetchTasks(activeFilter), 2500);
-    return () => window.clearInterval(id);
+    return subscribeProductivitySync(() => fetchTasks(activeFilter), 30000);
   }, [activeFilter, fetchTasks]);
 
   const handleCreateTask = async (e: React.FormEvent) => {

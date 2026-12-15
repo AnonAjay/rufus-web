@@ -13,18 +13,25 @@ import "./TitleBar.css";
 
 export interface TitleBarProps {
   unreadNotificationsCount?: number;
+  isNotificationsOpen?: boolean;
   onOpenNotifications?: () => void;
+  isQuietMode?: boolean;
+  onToggleQuietMode?: () => void;
   onOpenSettings?: () => void;
 }
 
 export const TitleBar: React.FC<TitleBarProps> = ({
   unreadNotificationsCount = 0,
+  isNotificationsOpen = false,
   onOpenNotifications,
+  isQuietMode: controlledQuietMode,
+  onToggleQuietMode,
 }) => {
   const { isMaximized, minimize, toggleMaximize, close, toggleMiniMode } =
     useTauriWindow();
 
-  const [isQuietMode, setIsQuietMode] = useState<boolean>(false);
+  const [localQuietMode, setLocalQuietMode] = useState<boolean>(false);
+  const isQuietMode = controlledQuietMode ?? localQuietMode;
 
   return (
     <header className="custom-titlebar">
@@ -49,7 +56,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           {/* 1. Notifications */}
           <button
             type="button"
-            className="titlebar-pill-btn"
+            data-notification-bell="true"
+            className={`titlebar-pill-btn ${isNotificationsOpen ? "notif-active" : ""}`}
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
@@ -81,7 +89,11 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
-              setIsQuietMode((prev) => !prev);
+              if (onToggleQuietMode) {
+                onToggleQuietMode();
+              } else {
+                setLocalQuietMode((prev) => !prev);
+              }
             }}
             title={isQuietMode ? "Quiet Mode Active (Muted alerts)" : "Do Not Disturb / Quiet Mode"}
           >

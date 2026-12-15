@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import "./FocusTimers.css";
+import { subscribeProductivitySync } from "../../utils/productivitySync";
 
 export interface FocusTimersProps {
   activeTaskTitle?: string;
@@ -199,14 +200,20 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
     [applySnapshot]
   );
 
-  // Fetch initial backend state and poll every 2s so MCP/voice updates reflect immediately
+  // Fetch initial backend state once on mount
   useEffect(() => {
     callTimerEndpoint("/timers/state");
-    const poll = window.setInterval(() => {
-      callTimerEndpoint("/timers/state");
-    }, 2000);
-    return () => window.clearInterval(poll);
   }, [callTimerEndpoint]);
+
+  // Event-driven sync (MCP/chat actions & focus); poll every 5s only while running
+  useEffect(
+    () =>
+      subscribeProductivitySync(
+        () => callTimerEndpoint("/timers/state"),
+        canvasMode === "running" ? 5000 : undefined
+      ),
+    [callTimerEndpoint, canvasMode]
+  );
 
   // Synchronize when an active task is passed from TasksReminders
   useEffect(() => {
@@ -241,24 +248,6 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
       setRemainingSeconds(left);
       if (left <= 0 && chimePlayedForEndRef.current !== endsAtEpoch) {
         chimePlayedForEndRef.current = endsAtEpoch;
-        if (isSoundEnabled) {
-          try {
-            const audioCtx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
-            osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.16);
-            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.7);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.7);
-          } catch {
-            // audio context fallback
-          }
-        }
         callTimerEndpoint("/timers/state");
       }
     };
@@ -266,7 +255,7 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
     tick();
     const id = window.setInterval(tick, 250);
     return () => window.clearInterval(id);
-  }, [canvasMode, endsAtEpoch, isSoundEnabled, callTimerEndpoint]);
+  }, [canvasMode, endsAtEpoch, callTimerEndpoint]);
 
   // Time calculations (Hours, Minutes, Seconds)
   const hours = Math.floor(remainingSeconds / 3600);
@@ -380,6 +369,12 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
     callTimerEndpoint("/timers/profile", "POST", { profile: next });
   };
 
+  const handleClearSession = useCallback(() => {
+    onClearActiveTask?.();
+    setTimerLabel("Focus Session");
+    callTimerEndpoint("/timers/label", "POST", { label: "Focus Session" });
+  }, [onClearActiveTask, callTimerEndpoint]);
+
   const handleSelectPreset = (preset: TimerPreset) => {
     setIsDrawerOpen(false);
     callTimerEndpoint("/timers/duration", "POST", { seconds: preset.seconds, label: preset.name });
@@ -405,16 +400,14 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
             <div className="focus-active-task-pill">
               <span className="task-pill-tag">SESSION</span>
               <span className="task-pill-name">{activeTaskTitle || timerLabel}</span>
-              {activeTaskTitle && onClearActiveTask && (
-                <button
-                  type="button"
-                  className="task-pill-clear-btn"
-                  onClick={onClearActiveTask}
-                  title="Clear task"
-                >
-                  ✕
-                </button>
-              )}
+              <button
+                type="button"
+                className="task-pill-clear-btn"
+                onClick={handleClearSession}
+                title="Clear session"
+              >
+                ✕
+              </button>
             </div>
           )}
         </div>

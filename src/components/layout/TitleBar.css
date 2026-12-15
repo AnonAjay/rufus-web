@@ -118,6 +118,12 @@
   color: #fbbf24;
 }
 
+.titlebar-pill-btn.notif-active {
+  background: rgba(0, 229, 255, 0.15);
+  border-color: rgba(0, 229, 255, 0.65);
+  color: #00e5ff;
+}
+
 /* Divider */
 .titlebar-divider {
   width: 1px;

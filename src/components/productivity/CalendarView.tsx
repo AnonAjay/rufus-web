@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./CalendarView.css";
+import { subscribeProductivitySync } from "../../utils/productivitySync";
 
 type SyncOrigin = "local" | "google" | "notion";
 
@@ -87,8 +88,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onStartFocusOnTask }
 
   useEffect(() => {
     fetchMonth(monthKey);
-    const id = window.setInterval(() => fetchMonth(monthKey), 2500);
-    return () => window.clearInterval(id);
+    return subscribeProductivitySync(() => fetchMonth(monthKey), 30000);
   }, [monthKey, fetchMonth]);
 
   const calendarCells = useMemo(() => {

@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { ChatMessage, AgentChatResponse, AgentVoiceResponse, SessionItem } from "../types/agent";
+import { emitProductivitySync } from "../utils/productivitySync";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
@@ -177,6 +178,7 @@ export const useAgentChat = (initialSessionId?: string) => {
         };
 
         setMessages((prev) => [...prev, rufusMsg]);
+        emitProductivitySync(data.actions);
         // Refresh session list in background
         fetchSessions();
       } catch (err: any) {
@@ -243,6 +245,7 @@ export const useAgentChat = (initialSessionId?: string) => {
         };
 
         setMessages((prev) => [...prev, userMsg, rufusMsg]);
+        emitProductivitySync(data.actions);
         fetchSessions();
 
         // In-memory playback of Piper TTS speech
@@ -323,6 +326,7 @@ export const useAgentChat = (initialSessionId?: string) => {
           modelUsed: data.model_used,
         };
         setMessages((prev) => [...prev, followUpMsg]);
+        emitProductivitySync(data.actions);
         fetchSessions();
       } catch (err: any) {
         const errMsg = err?.message || "Failed to submit authorization decision.";

@@ -13,7 +13,9 @@ import { CalendarView } from "./components/productivity/CalendarView";
 import { AppsSkillsView } from "./components/apps/AppsSkillsView";
 import { StuntsView } from "./components/stunts/StuntsView";
 import { MemoryView } from "./components/memory/MemoryView";
+import { NotificationCenter } from "./components/notifications/NotificationCenter";
 import { useAgentChat } from "./hooks/useAgentChat";
+import { useNotifications } from "./hooks/useNotifications";
 import "./App.css";
 
 export const App: React.FC = () => {
@@ -35,6 +37,23 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>("assistant");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [activeFocusTask, setActiveFocusTask] = useState<string | undefined>();
+
+  const {
+    notifications,
+    unreadCount,
+    dndEnabled,
+    toasts,
+    isPanelOpen,
+    setIsPanelOpen,
+    togglePanel,
+    toggleDnd,
+    markAllRead,
+    dismissNotification,
+    clearAll,
+    dismissToast,
+    openNotification,
+    completeReminderTask,
+  } = useNotifications(setActiveTab);
 
   // Auto-scroll chat feed to bottom on new messages
   useEffect(() => {
@@ -58,8 +77,27 @@ export const App: React.FC = () => {
     <div className="rufus-window-shell">
       {/* Frameless Custom TitleBar */}
       <TitleBar
-        unreadNotificationsCount={1}
-        onOpenNotifications={() => setActiveTab("tasks")}
+        unreadNotificationsCount={unreadCount}
+        isNotificationsOpen={isPanelOpen}
+        onOpenNotifications={togglePanel}
+        isQuietMode={dndEnabled}
+        onToggleQuietMode={toggleDnd}
+      />
+
+      {/* In-App Notification Popover Bar & Floating Toasts */}
+      <NotificationCenter
+        notifications={notifications}
+        unreadCount={unreadCount}
+        dndEnabled={dndEnabled}
+        toasts={toasts}
+        isPanelOpen={isPanelOpen}
+        onClosePanel={() => setIsPanelOpen(false)}
+        onOpenNotification={openNotification}
+        onMarkAllRead={markAllRead}
+        onDismissNotification={dismissNotification}
+        onClearAll={clearAll}
+        onDismissToast={dismissToast}
+        onCompleteReminder={completeReminderTask}
       />
 
       {/* Full Workspace Layout with Left Sidebar */}
