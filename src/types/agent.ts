@@ -52,6 +52,8 @@ export interface SessionItem {
   created_at: string;
   updated_at: string;
   synced: number;
+  model_provider?: string;
+  model_id?: string;
   message_count?: number;
   last_message?: string;
   last_model?: string;

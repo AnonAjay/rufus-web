@@ -14,8 +14,10 @@ import { AppsSkillsView } from "./components/apps/AppsSkillsView";
 import { StuntsView } from "./components/stunts/StuntsView";
 import { MemoryView } from "./components/memory/MemoryView";
 import { NotificationCenter } from "./components/notifications/NotificationCenter";
+import { SettingsView } from "./components/settings/SettingsView";
 import { useAgentChat } from "./hooks/useAgentChat";
 import { useNotifications } from "./hooks/useNotifications";
+import { useSettings } from "./hooks/useSettings";
 import "./App.css";
 
 export const App: React.FC = () => {
@@ -23,6 +25,8 @@ export const App: React.FC = () => {
     messages,
     sessions,
     sessionId,
+    sessionModelOverride,
+    setSessionModel,
     isLoading,
     sendMessage,
     sendVoiceMessage,
@@ -31,6 +35,7 @@ export const App: React.FC = () => {
     newSession,
     deleteSession,
   } = useAgentChat();
+  const { settings } = useSettings();
   const feedEndRef = useRef<HTMLDivElement>(null);
 
   // Layout & Navigation State
@@ -139,6 +144,12 @@ export const App: React.FC = () => {
                     onSendMessage={sendMessage}
                     onSendVoice={sendVoiceMessage}
                     isLoading={isLoading}
+                    models={settings?.models}
+                    defaultProvider={settings?.defaultProvider}
+                    defaultModelId={settings?.defaultModel}
+                    selectedProvider={sessionModelOverride.provider}
+                    selectedModelId={sessionModelOverride.modelId}
+                    onSelectModel={setSessionModel}
                   />
                 </footer>
               </>
@@ -209,28 +220,7 @@ export const App: React.FC = () => {
             )}
 
             {/* TAB 12: SETTINGS */}
-            {activeTab === "settings" && (
-              <div className="views-generic-container">
-                <h1 style={{ margin: "0 0 18px 0", fontSize: 28, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.15, color: "#f8fafc" }}>Settings</h1>
-                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                  <div className="telemetry-card">
-                    <span className="telemetry-title">Primary LLM Provider</span>
-                    <span style={{ fontSize: 14, color: "#f8fafc", fontWeight: 600 }}>Ollama (Local) / llama3.2:3b</span>
-                    <span className="telemetry-sub">Secondary Provider: Nebius Token Factory (NVIDIA Nemotron 70B)</span>
-                  </div>
-                  <div className="telemetry-card">
-                    <span className="telemetry-title">Speech-to-Text Pipeline</span>
-                    <span style={{ fontSize: 14, color: "#f8fafc", fontWeight: 600 }}>Local faster-whisper (base model)</span>
-                    <span className="telemetry-sub">Zero cloud tethering • In-memory WebM streaming</span>
-                  </div>
-                  <div className="telemetry-card">
-                    <span className="telemetry-title">Text-to-Speech Engine</span>
-                    <span style={{ fontSize: 14, color: "#f8fafc", fontWeight: 600 }}>Piper ONNX (en_US-amy-medium)</span>
-                    <span className="telemetry-sub">In-memory WAV synthesis • Direct Python bindings</span>
-                  </div>
-                </div>
-              </div>
-            )}
+            {activeTab === "settings" && <SettingsView sessionId={sessionId} />}
           </div>
         </main>
       </div>

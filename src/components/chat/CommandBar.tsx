@@ -1,43 +1,37 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useAudioRecorder } from "../../hooks/useAudioRecorder";
+import { CatalogModel } from "../../hooks/useSettings";
+import { ProviderLogo } from "../settings/ProviderLogo";
 import "./CommandBar.css";
 
 export interface AIModelOption {
   id: string;
+  providerId: string;
   name: string;
   tag: string;
-  provider: "Local" | "Cloud";
+  provider: string;
   badgeColor: string;
+  available?: boolean;
 }
 
 export const PLACEHOLDER_MODELS: AIModelOption[] = [
   {
     id: "llama3.2:latest",
+    providerId: "ollama",
     name: "Llama 3.2: latest",
     tag: "3B",
-    provider: "Local",
+    provider: "ollama",
     badgeColor: "#00e5ff",
+    available: true,
   },
   {
-    id: "nemotron-4:340b",
+    id: "nvidia/nemotron-4-340b-instruct",
+    providerId: "nebius",
     name: "Nemotron-4 340B",
     tag: "340B",
-    provider: "Cloud",
+    provider: "nebius",
     badgeColor: "#818cf8",
-  },
-  {
-    id: "llama3.1:70b",
-    name: "Meta Llama 3.1 70B",
-    tag: "70B",
-    provider: "Cloud",
-    badgeColor: "#a78bfa",
-  },
-  {
-    id: "moondream2:latest",
-    name: "Moondream 2: 1.8B",
-    tag: "Vision",
-    provider: "Local",
-    badgeColor: "#10b981",
+    available: true,
   },
 ];
 
@@ -46,8 +40,12 @@ export interface CommandBarProps {
   onSendVoice: (blob: Blob) => void;
   isLoading: boolean;
   disabled?: boolean;
+  models?: CatalogModel[];
+  defaultProvider?: string;
+  defaultModelId?: string;
+  selectedProvider?: string;
   selectedModelId?: string;
-  onSelectModel?: (modelId: string) => void;
+  onSelectModel?: (providerId: string, modelId: string) => void;
 }
 
 export const CommandBar: React.FC<CommandBarProps> = ({
@@ -55,18 +53,42 @@ export const CommandBar: React.FC<CommandBarProps> = ({
   onSendVoice,
   isLoading,
   disabled,
+  models: catalogModels,
+  defaultProvider = "ollama",
+  defaultModelId = "llama3.2:latest",
+  selectedProvider: externalSelectedProvider,
   selectedModelId: externalSelectedModel,
   onSelectModel,
 }) => {
   const [input, setInput] = useState("");
   const [isAttachOpen, setIsAttachOpen] = useState(false);
   const [isModelOpen, setIsModelOpen] = useState(false);
-  const [localSelectedModel, setLocalSelectedModel] = useState("llama3.2:latest");
+  const [localSelectedModel, setLocalSelectedModel] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<Array<{ name: string; type: string }>>([]);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
 
-  const activeModelId = externalSelectedModel || localSelectedModel;
-  const activeModel = PLACEHOLDER_MODELS.find((m) => m.id === activeModelId) || PLACEHOLDER_MODELS[0];
+  const modelOptions: AIModelOption[] =
+    catalogModels && catalogModels.length > 0
+      ? catalogModels.map((m) => ({
+          id: m.modelId,
+          providerId: m.providerId,
+          name: m.displayName,
+          tag: m.tag,
+          provider: m.providerId,
+          badgeColor: m.badgeColor || "#00e5ff",
+          available: m.available,
+        }))
+      : PLACEHOLDER_MODELS;
+
+  const effectiveModelId = externalSelectedModel || localSelectedModel || defaultModelId;
+  const effectiveProvider = externalSelectedProvider || defaultProvider;
+  const isOverridden = Boolean(externalSelectedModel || localSelectedModel);
+  const activeModel =
+    modelOptions.find(
+      (m) => m.id === effectiveModelId && (!effectiveProvider || m.providerId === effectiveProvider)
+    ) ||
+    modelOptions.find((m) => m.id === effectiveModelId) ||
+    modelOptions[0];
 
   const popoverRef = useRef<HTMLDivElement>(null);
   const plusBtnRef = useRef<HTMLButtonElement>(null);
@@ -134,10 +156,10 @@ export const CommandBar: React.FC<CommandBarProps> = ({
     };
   }, [isAttachOpen, isModelOpen]);
 
-  // Model selection handler
-  const handleSelectModel = (modelId: string) => {
+  // Model selection handler (saves per-session override or clears back to Settings default)
+  const handleSelectModel = (providerId: string, modelId: string) => {
     setLocalSelectedModel(modelId);
-    onSelectModel?.(modelId);
+    onSelectModel?.(providerId, modelId);
     setIsModelOpen(false);
   };
 
@@ -311,28 +333,41 @@ export const CommandBar: React.FC<CommandBarProps> = ({
       {isModelOpen && (
         <div className="command-model-popover" ref={modelPopoverRef}>
           <div className="model-popover-header">
-            <span className="model-popover-title">SELECT INFERENCE MODEL</span>
-            <span className="model-popover-badge">DB Active</span>
+            <span className="model-popover-title">SESSION MODEL</span>
+            <span className="model-popover-badge">
+              {isOverridden ? "Override" : "Default"}
+            </span>
           </div>
           <div className="model-options-list">
-            {PLACEHOLDER_MODELS.map((model) => {
-              const isSelected = model.id === activeModelId;
+            {isOverridden && (
+              <button
+                type="button"
+                className="model-option-item"
+                onClick={() => handleSelectModel("", "")}
+              >
+                <div className="model-option-left">
+                  <div className="model-option-info">
+                    <div className="model-option-name-row">
+                      <span className="model-option-name">Use Settings Default</span>
+                      <span className="model-provider-badge">{defaultProvider}</span>
+                    </div>
+                  </div>
+                </div>
+              </button>
+            )}
+            {modelOptions.map((model) => {
+              const isSelected =
+                model.id === activeModel?.id && model.providerId === activeModel?.providerId;
               return (
                 <button
-                  key={model.id}
+                  key={`${model.providerId}:${model.id}`}
                   type="button"
                   className={`model-option-item ${isSelected ? "selected" : ""}`}
-                  onClick={() => handleSelectModel(model.id)}
+                  onClick={() => handleSelectModel(model.providerId, model.id)}
                 >
                   <div className="model-option-left">
                     <div className="model-status-indicator">
-                      <span
-                        className="model-dot"
-                        style={{
-                          background: isSelected ? model.badgeColor : "rgba(255,255,255,0.25)",
-                          boxShadow: isSelected ? `0 0 8px ${model.badgeColor}` : "none",
-                        }}
-                      />
+                      <ProviderLogo providerId={model.providerId} size={15} />
                     </div>
                     <div className="model-option-info">
                       <div className="model-option-name-row">
@@ -345,7 +380,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
                             background: `${model.badgeColor}15`,
                           }}
                         >
-                          {model.tag}
+                          {model.available === false ? "No Key" : model.tag}
                         </span>
                       </div>
                     </div>

@@ -20,6 +20,10 @@ export const useAgentChat = (initialSessionId?: string) => {
   const [sessionId, setSessionId] = useState<string>(() => initialSessionId || getOrCreateActiveSessionId());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sessions, setSessions] = useState<SessionItem[]>([]);
+  const [sessionModelOverride, setSessionModelOverride] = useState<{
+    provider: string;
+    modelId: string;
+  }>({ provider: "", modelId: "" });
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,6 +132,36 @@ export const useAgentChat = (initialSessionId?: string) => {
     return () => channel.close();
   }, [sessionId, loadSession, fetchSessions]);
 
+  // Keep per-conversation model override synced with loaded sessions metadata
+  useEffect(() => {
+    const match = sessions.find((s) => s.id === sessionId);
+    if (match) {
+      setSessionModelOverride({
+        provider: match.model_provider || "",
+        modelId: match.model_id || "",
+      });
+    } else {
+      setSessionModelOverride({ provider: "", modelId: "" });
+    }
+  }, [sessionId, sessions]);
+
+  const setSessionModel = useCallback(
+    async (provider: string, modelId: string) => {
+      setSessionModelOverride({ provider, modelId });
+      try {
+        await fetch(`${API_BASE_URL}/agent/sessions/${encodeURIComponent(sessionId)}/model`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ provider, model_id: modelId }),
+        });
+        fetchSessions();
+      } catch (err) {
+        console.warn("Failed to persist session model override:", err);
+      }
+    },
+    [sessionId, fetchSessions]
+  );
+
   const sendMessage = useCallback(
     async (text: string) => {
       if (!text.trim()) return;
@@ -153,6 +187,12 @@ export const useAgentChat = (initialSessionId?: string) => {
             session_id: sessionId,
             message: text.trim(),
             persona: "auto",
+            ...(sessionModelOverride.modelId
+              ? {
+                  model_id: sessionModelOverride.modelId,
+                  provider: sessionModelOverride.provider || undefined,
+                }
+              : {}),
           }),
         });
 
@@ -211,6 +251,12 @@ export const useAgentChat = (initialSessionId?: string) => {
         formData.append("session_id", sessionId);
         formData.append("audio_file", audioBlob, "voice.webm");
         formData.append("persona", "auto");
+        if (sessionModelOverride.modelId) {
+          formData.append("model_id", sessionModelOverride.modelId);
+          if (sessionModelOverride.provider) {
+            formData.append("provider", sessionModelOverride.provider);
+          }
+        }
 
         const response = await fetch(`${API_BASE_URL}/agent/voice`, {
           method: "POST",
@@ -308,6 +354,12 @@ export const useAgentChat = (initialSessionId?: string) => {
             decision,
             edited_text: decision === "approved" ? details : undefined,
             persona: "companion",
+            ...(sessionModelOverride.modelId
+              ? {
+                  model_id: sessionModelOverride.modelId,
+                  provider: sessionModelOverride.provider || undefined,
+                }
+              : {}),
           }),
         });
         if (!res.ok) {
@@ -342,6 +394,8 @@ export const useAgentChat = (initialSessionId?: string) => {
     messages,
     sessions,
     sessionId,
+    sessionModelOverride,
+    setSessionModel,
     isLoading,
     error,
     sendMessage,

@@ -90,6 +90,25 @@
   gap: 6px;
 }
 
+.notif-popover-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.notif-popover-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.notif-popover-list::-webkit-scrollbar-thumb {
+  background: rgba(15, 52, 96, 0.8);
+  border-radius: 4px;
+  border: 1px solid rgba(0, 229, 255, 0.18);
+}
+
+.notif-popover-list::-webkit-scrollbar-thumb:hover {
+  background: #00e5ff;
+  box-shadow: 0 0 10px #00e5ff;
+}
+
 .notif-empty-state {
   padding: 26px 14px;
   text-align: center;
