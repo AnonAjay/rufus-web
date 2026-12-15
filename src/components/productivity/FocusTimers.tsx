@@ -22,95 +22,198 @@ export interface AppUsageStat {
   id: string;
   name: string;
   timeSpent: string;
+  secondsSpent: number;
   percentage: number;
-  category: "editor" | "browser" | "ai" | "terminal" | "other";
-  icon: string;
+  category: "editor" | "browser" | "ai" | "terminal" | "media" | "other";
+  color?: string;
+}
+
+export interface DayAppSegment {
+  id: string;
+  name: string;
+  color: string;
+  secondsSpent: number;
+  timeSpent: string;
+  share?: number;
 }
 
 export interface DayFocusMetric {
   day: string;
+  date: string;
   hours: number;
+  minutes?: number;
   isPeak?: boolean;
+  apps?: DayAppSegment[];
 }
 
-const DEFAULT_PRESETS: TimerPreset[] = [
-  { id: "p-25", name: "Pomodoro Sprint", seconds: 25 * 60, type: "focus" },
-  { id: "p-50", name: "Deep Work Core", seconds: 50 * 60, type: "focus" },
-  { id: "p-15", name: "Code Review", seconds: 15 * 60, type: "focus" },
-  { id: "p-90", name: "Architecture Flow", seconds: 90 * 60, type: "focus" },
-];
+export interface TimerAnalytics {
+  weeklyMetrics: DayFocusMetric[];
+  dailyAvgHours: number;
+  completedSessions: number;
+  totalFocusMinutes: number;
+  breakCount: number;
+  totalBreakMinutes: number;
+  streakDays: number;
+}
 
-const WEEKLY_METRICS: DayFocusMetric[] = [
-  { day: "Mon", hours: 3.5 },
-  { day: "Tue", hours: 4.8 },
-  { day: "Wed", hours: 5.2 },
-  { day: "Thu", hours: 4.0 },
-  { day: "Fri", hours: 6.4, isPeak: true },
-  { day: "Sat", hours: 2.8 },
-  { day: "Sun", hours: 3.9 },
-];
+interface BackendTimerState {
+  label: string;
+  mode: TimerCanvasMode;
+  profile: FocusProfile;
+  total_seconds: number;
+  remaining_seconds: number;
+  ends_at: number;
+  break_count: number;
+  total_break_seconds: number;
+}
 
-const APP_USAGE_DATA: AppUsageStat[] = [
-  { id: "vscode", name: "Visual Studio Code", timeSpent: "3h 45m", percentage: 46, category: "editor", icon: "💻" },
-  { id: "chrome", name: "Google Chrome", timeSpent: "2h 10m", percentage: 27, category: "browser", icon: "🌐" },
-  { id: "antigravity", name: "Antigravity IDE", timeSpent: "1h 15m", percentage: 16, category: "ai", icon: "⚡" },
-  { id: "terminal", name: "PowerShell & WSL", timeSpent: "45m", percentage: 11, category: "terminal", icon: "📟" },
-];
+interface ProductivitySnapshot {
+  timer: BackendTimerState;
+  presets: TimerPreset[];
+  analytics: TimerAnalytics;
+  appUsage: AppUsageStat[];
+}
+
+const API_BASE = "http://127.0.0.1:8000";
+
+const renderAppBrandIcon = (appId: string, category: string, color: string) => {
+  const id = appId.toLowerCase();
+  if (id === "youtube") {
+    return (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="4" />
+        <polygon points="10 9 16 12 10 15 10 9" fill={color} stroke="none" />
+      </svg>
+    );
+  }
+  if (category === "terminal" || id.includes("terminal") || id.includes("powershell")) {
+    return (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="4 17 10 11 4 5" />
+        <line x1="12" y1="19" x2="20" y2="19" />
+      </svg>
+    );
+  }
+  if (category === "editor" || id.includes("code") || id === "github") {
+    return (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="16 18 22 12 16 6" />
+        <polyline points="8 6 2 12 8 18" />
+      </svg>
+    );
+  }
+  if (category === "browser") {
+    return (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </svg>
+    );
+  }
+  if (category === "media" || id.includes("spotify")) {
+    return (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8 10.5c2.8-.9 5.8-.7 8.2.5" />
+        <path d="M8.8 13.5c2.1-.6 4.4-.5 6.3.4" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+    </svg>
+  );
+};
+
+const EMPTY_ANALYTICS: TimerAnalytics = {
+  weeklyMetrics: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => ({
+    day,
+    date: "",
+    hours: 0,
+    isPeak: false,
+  })),
+  dailyAvgHours: 0,
+  completedSessions: 0,
+  totalFocusMinutes: 0,
+  breakCount: 0,
+  totalBreakMinutes: 0,
+  streakDays: 0,
+};
 
 export const FocusTimers: React.FC<FocusTimersProps> = ({
   activeTaskTitle,
   onClearActiveTask,
 }) => {
-  // Preset state with CRUD capability
-  const [presets, setPresets] = useState<TimerPreset[]>(() => {
-    try {
-      const saved = localStorage.getItem("rufus_timer_presets");
-      return saved ? JSON.parse(saved) : DEFAULT_PRESETS;
-    } catch {
-      return DEFAULT_PRESETS;
-    }
-  });
-
-  // State Machine
+  const [presets, setPresets] = useState<TimerPreset[]>([]);
+  const [analytics, setAnalytics] = useState<TimerAnalytics>(EMPTY_ANALYTICS);
+  const [appUsage, setAppUsage] = useState<AppUsageStat[]>([]);
+  const [timerLabel, setTimerLabel] = useState<string>("Focus Session");
   const [totalSeconds, setTotalSeconds] = useState<number>(25 * 60);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(25 * 60);
+  const [endsAtEpoch, setEndsAtEpoch] = useState<number>(0);
   const [canvasMode, setCanvasMode] = useState<TimerCanvasMode>("selection");
   const [profile, setProfile] = useState<FocusProfile>("deep");
-  const [modeToast, setModeToast] = useState<string | null>(null);
   const [isSoundEnabled, setIsSoundEnabled] = useState<boolean>(true);
-  const toastTimeoutRef = useRef<number | null>(null);
-
-  // Drawer Open/Close State (Trapezoid Slider rides with drawer)
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
 
-  // Telemetry & Leniency Tracking
-  const [completedSessions, setCompletedSessions] = useState<number>(4);
-  const [totalFocusMinutes, setTotalFocusMinutes] = useState<number>(100);
-  const [streakDays] = useState<number>(3);
-  const [breakCount, setBreakCount] = useState<number>(0);
-  const [totalBreakSeconds, setTotalBreakSeconds] = useState<number>(0);
+  const chimePlayedForEndRef = useRef<number>(0);
+  const durationSyncTimeoutRef = useRef<number | null>(null);
 
-  // References
-  const timerRef = useRef<number | null>(null);
-  const pauseTimestampRef = useRef<number | null>(null);
-
-  // Save presets to localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem("rufus_timer_presets", JSON.stringify(presets));
-    } catch {
-      // ignore storage error
+  const applySnapshot = useCallback((data: ProductivitySnapshot) => {
+    const t = data.timer;
+    if (t) {
+      setTimerLabel(t.label || "Focus Session");
+      setTotalSeconds(t.total_seconds);
+      setEndsAtEpoch(t.ends_at || 0);
+      setCanvasMode(t.mode);
+      setProfile(t.profile === "casual" ? "casual" : "deep");
+      if (t.mode === "running" && t.ends_at > 0) {
+        setRemainingSeconds(Math.max(0, Math.ceil(t.ends_at - Date.now() / 1000)));
+      } else {
+        setRemainingSeconds(t.remaining_seconds);
+      }
     }
-  }, [presets]);
+    if (Array.isArray(data.presets)) setPresets(data.presets);
+    if (data.analytics) setAnalytics(data.analytics);
+    if (Array.isArray(data.appUsage)) setAppUsage(data.appUsage);
+  }, []);
+
+  const callTimerEndpoint = useCallback(
+    async (path: string, method: "GET" | "POST" | "DELETE" = "GET", body?: Record<string, unknown>) => {
+      try {
+        const res = await fetch(`${API_BASE}${path}`, {
+          method,
+          headers: body ? { "Content-Type": "application/json" } : undefined,
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        if (res.ok) {
+          const data: ProductivitySnapshot = await res.json();
+          applySnapshot(data);
+        }
+      } catch (err) {
+        console.warn(`[FocusTimers] ${method} ${path} failed:`, err);
+      }
+    },
+    [applySnapshot]
+  );
+
+  // Fetch initial backend state and poll every 2s so MCP/voice updates reflect immediately
+  useEffect(() => {
+    callTimerEndpoint("/timers/state");
+    const poll = window.setInterval(() => {
+      callTimerEndpoint("/timers/state");
+    }, 2000);
+    return () => window.clearInterval(poll);
+  }, [callTimerEndpoint]);
 
   // Synchronize when an active task is passed from TasksReminders
   useEffect(() => {
     if (activeTaskTitle) {
-      setTotalSeconds(25 * 60);
-      setRemainingSeconds(25 * 60);
-      setCanvasMode("selection");
+      callTimerEndpoint("/timers/duration", "POST", { seconds: 25 * 60, label: activeTaskTitle });
     }
-  }, [activeTaskTitle]);
+  }, [activeTaskTitle, callTimerEndpoint]);
 
   // Cross-Window Broadcast Sync (Island Capsule & Desktop Windows)
   useEffect(() => {
@@ -129,50 +232,41 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
     }
   }, [canvasMode, remainingSeconds, totalSeconds, profile]);
 
-  // Timer Tick Engine
+  // Wall-clock tick while running (derived from backend ends_at epoch)
   useEffect(() => {
-    if (canvasMode === "running") {
-      timerRef.current = window.setInterval(() => {
-        setRemainingSeconds((prev) => {
-          if (prev <= 1) {
-            if (timerRef.current) clearInterval(timerRef.current);
-            setCanvasMode("finished");
-            setCompletedSessions((c) => c + 1);
-            setTotalFocusMinutes((m) => m + Math.round(totalSeconds / 60));
+    if (canvasMode !== "running" || endsAtEpoch <= 0) return;
 
-            // Sound Chime (Synthesized via Web Audio API if sound enabled)
-            if (isSoundEnabled) {
-              try {
-                const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.type = "sine";
-                osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
-                osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.16); // A5
-                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.7);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.7);
-              } catch {
-                // audio context fallback
-              }
-            }
-
-            return 0;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil(endsAtEpoch - Date.now() / 1000));
+      setRemainingSeconds(left);
+      if (left <= 0 && chimePlayedForEndRef.current !== endsAtEpoch) {
+        chimePlayedForEndRef.current = endsAtEpoch;
+        if (isSoundEnabled) {
+          try {
+            const audioCtx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+            osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.16);
+            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.7);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.7);
+          } catch {
+            // audio context fallback
           }
-          return prev - 1;
-        });
-      }, 1000);
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-    }
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+        }
+        callTimerEndpoint("/timers/state");
+      }
     };
-  }, [canvasMode, isSoundEnabled, totalSeconds]);
+
+    tick();
+    const id = window.setInterval(tick, 250);
+    return () => window.clearInterval(id);
+  }, [canvasMode, endsAtEpoch, isSoundEnabled, callTimerEndpoint]);
 
   // Time calculations (Hours, Minutes, Seconds)
   const hours = Math.floor(remainingSeconds / 3600);
@@ -184,15 +278,22 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
   const holdTimeoutRef = useRef<number | null>(null);
   const holdIntervalRef = useRef<number | null>(null);
 
-  // Adjust time in Selection Mode - allows down to 1 second
-  const adjustTime = useCallback((deltaSeconds: number) => {
-    if (canvasMode !== "selection") return;
-    setTotalSeconds((prev) => {
-      const nextVal = Math.max(1, Math.min(24 * 3600, prev + deltaSeconds));
-      setRemainingSeconds(nextVal);
-      return nextVal;
-    });
-  }, [canvasMode]);
+  // Adjust time in Selection Mode - debounces persistence cleanly
+  const adjustTime = useCallback(
+    (deltaSeconds: number) => {
+      if (canvasMode !== "selection") return;
+      setTotalSeconds((prev) => {
+        const nextVal = Math.max(1, Math.min(24 * 3600, prev + deltaSeconds));
+        setRemainingSeconds(nextVal);
+        if (durationSyncTimeoutRef.current) window.clearTimeout(durationSyncTimeoutRef.current);
+        durationSyncTimeoutRef.current = window.setTimeout(() => {
+          callTimerEndpoint("/timers/duration", "POST", { seconds: nextVal });
+        }, 180);
+        return nextVal;
+      });
+    },
+    [canvasMode, callTimerEndpoint]
+  );
 
   // Hold-to-repeat interaction engine
   const stopHold = useCallback(() => {
@@ -229,28 +330,19 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
     }, 280);
   }, [adjustTime, canvasMode, stopHold]);
 
-  // Play / Pause Toggle
-  const handleTogglePlay = () => {
-    if (canvasMode === "selection") {
-      setCanvasMode("running");
+  const handleTogglePlay = useCallback(() => {
+    if (canvasMode === "selection" || canvasMode === "finished") {
+      callTimerEndpoint("/timers/start", "POST", {
+        duration_seconds: totalSeconds,
+        label: activeTaskTitle || timerLabel || "Focus Session",
+        profile,
+      });
     } else if (canvasMode === "running") {
-      pauseTimestampRef.current = Date.now();
-      setCanvasMode("paused");
+      callTimerEndpoint("/timers/pause", "POST");
     } else if (canvasMode === "paused") {
-      if (pauseTimestampRef.current) {
-        const pauseDurationSec = Math.round((Date.now() - pauseTimestampRef.current) / 1000);
-        if (pauseDurationSec > 15) {
-          setBreakCount((b) => b + 1);
-          setTotalBreakSeconds((s) => s + pauseDurationSec);
-        }
-        pauseTimestampRef.current = null;
-      }
-      setCanvasMode("running");
-    } else if (canvasMode === "finished") {
-      setRemainingSeconds(totalSeconds);
-      setCanvasMode("running");
+      callTimerEndpoint("/timers/resume", "POST");
     }
-  };
+  }, [canvasMode, totalSeconds, activeTaskTitle, timerLabel, profile, callTimerEndpoint]);
 
   // Listen for Toggle Commands from Island Capsule
   useEffect(() => {
@@ -268,46 +360,37 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
     return () => {
       channel?.close();
     };
-  }, [canvasMode, totalSeconds]);
+  }, [handleTogglePlay]);
 
-  // Reset Timer
   const handleReset = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    pauseTimestampRef.current = null;
-    setRemainingSeconds(totalSeconds);
-    setCanvasMode("selection");
+    callTimerEndpoint("/timers/reset", "POST");
   };
 
-  // Add Seconds
   const handleAddSeconds = (secs: number) => {
-    setRemainingSeconds((prev) => prev + secs);
-    setTotalSeconds((prev) => prev + secs);
+    callTimerEndpoint("/timers/add", "POST", { seconds: secs });
   };
 
-  // Add Minutes
   const handleAddMinutes = (mins: number) => {
-    setRemainingSeconds((prev) => prev + mins * 60);
-    setTotalSeconds((prev) => prev + mins * 60);
+    callTimerEndpoint("/timers/add", "POST", { seconds: mins * 60 });
   };
 
-  // Toggle Deep vs Casual profile
   const handleToggleProfile = () => {
     const next = profile === "deep" ? "casual" : "deep";
     setProfile(next);
-    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
-    setModeToast(next === "deep" ? "Deep Focus: Maximum Shield Active" : "Casual Flow: Ambient Mode Active");
-    toastTimeoutRef.current = window.setTimeout(() => {
-      setModeToast(null);
-    }, 2600);
+    callTimerEndpoint("/timers/profile", "POST", { profile: next });
   };
 
-  // Select Preset & Run
   const handleSelectPreset = (preset: TimerPreset) => {
-    setTotalSeconds(preset.seconds);
-    setRemainingSeconds(preset.seconds);
-    setCanvasMode("selection");
     setIsDrawerOpen(false);
+    callTimerEndpoint("/timers/duration", "POST", { seconds: preset.seconds, label: preset.name });
   };
+
+  const handleDeletePreset = (presetId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    callTimerEndpoint(`/timers/presets/${encodeURIComponent(presetId)}`, "DELETE");
+  };
+
+  const maxWeeklyHours = Math.max(1, ...analytics.weeklyMetrics.map((m) => m.hours || 0));
 
   return (
     <div className="focus-timers-container">
@@ -318,11 +401,11 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
         </div>
 
         <div className="focus-nav-right">
-          {activeTaskTitle && (
+          {(activeTaskTitle || (timerLabel && timerLabel !== "Focus Session")) && (
             <div className="focus-active-task-pill">
-              <span className="task-pill-tag">ACTIVE TASK:</span>
-              <span className="task-pill-name">{activeTaskTitle}</span>
-              {onClearActiveTask && (
+              <span className="task-pill-tag">SESSION</span>
+              <span className="task-pill-name">{activeTaskTitle || timerLabel}</span>
+              {activeTaskTitle && onClearActiveTask && (
                 <button
                   type="button"
                   className="task-pill-clear-btn"
@@ -337,19 +420,10 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
         </div>
       </header>
 
-      {/* 2. CENTERPIECE TIMER (ULTRA-SCALED 80% PRESENCE + AMBIENT PULSE HALO) */}
+      {/* 2. BORDERLESS CENTERPIECE TIMER */}
       <main className="focus-centerpiece-stage">
-        {/* Ambient Halo Radial Glow Behind Rufus Face & Digits */}
-        <div className="centerpiece-ambient-halo" />
-
-        {/* Rufus Solid Electric Cyan OLED Eyes (Scaled Up) */}
-        <div className="centerpiece-rufus-face">
-          <div className="centerpiece-eye" />
-          <div className="centerpiece-eye" />
-        </div>
-
-        {/* State 1: SELECTION MODE (Large interactive digits down to 1s) */}
-        {canvasMode === "selection" && (
+        <div className="focus-digits-viewport">
+          {canvasMode === "selection" && (
           <div className="centerpiece-digits-selection">
             {/* Hours */}
             <div className="digit-column">
@@ -362,7 +436,9 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
                 onPointerCancel={stopHold}
                 title="+1 Hour"
               >
-                ▲
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="18 15 12 9 6 15" />
+                </svg>
               </button>
               <span className="digit-num">{pad2(hours)}</span>
               <button
@@ -374,7 +450,9 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
                 onPointerCancel={stopHold}
                 title="-1 Hour"
               >
-                ▼
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </button>
               <span className="digit-label">HOURS</span>
             </div>
@@ -392,7 +470,9 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
                 onPointerCancel={stopHold}
                 title="+1 Minute"
               >
-                ▲
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="18 15 12 9 6 15" />
+                </svg>
               </button>
               <span className="digit-num">{pad2(minutes)}</span>
               <button
@@ -404,14 +484,16 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
                 onPointerCancel={stopHold}
                 title="-1 Minute"
               >
-                ▼
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </button>
               <span className="digit-label">MINUTES</span>
             </div>
 
             <span className="digit-separator">:</span>
 
-            {/* Seconds (Can go down to 1s) */}
+            {/* Seconds */}
             <div className="digit-column">
               <button
                 type="button"
@@ -422,7 +504,9 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
                 onPointerCancel={stopHold}
                 title="+1 Second"
               >
-                ▲
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="18 15 12 9 6 15" />
+                </svg>
               </button>
               <span className="digit-num">{pad2(seconds)}</span>
               <button
@@ -434,106 +518,88 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
                 onPointerCancel={stopHold}
                 title="-1 Second"
               >
-                ▼
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </button>
               <span className="digit-label">SECONDS</span>
             </div>
           </div>
         )}
 
-        {/* State 2: RUNNING & PAUSED MODES (Massive 156px Typography Spanning 75% Width) */}
         {(canvasMode === "running" || canvasMode === "paused") && (
           <div className="centerpiece-digits-running">
             <span className={`giant-countdown-text ${canvasMode === "paused" ? "is-paused" : ""}`}>
               {hours > 0 ? `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}` : `${pad2(minutes)}:${pad2(seconds)}`}
             </span>
-            <span className="countdown-subtext">
-              {canvasMode === "paused" ? "TIMER PAUSED • TAP PLAY TO RESUME" : `${profile.toUpperCase()} FOCUS SESSION IN PROGRESS`}
-            </span>
           </div>
         )}
 
-        {/* State 3: FINISHED MODE */}
         {canvasMode === "finished" && (
           <div className="centerpiece-finished-banner">
-            <div className="finished-badge-icon">🏆</div>
-            <h2 className="finished-title">Focus Interval Complete!</h2>
+            <h2 className="finished-title">Session Complete</h2>
             <p className="finished-desc">
-              Logged {Math.round(totalSeconds / 60)} minutes of deep work. Great job!
+              Logged {Math.round(totalSeconds / 60)} minutes.
             </p>
             <button type="button" className="finished-action-btn" onClick={handleReset}>
-              Replay Focus Session
+              Reset Timer
             </button>
           </div>
         )}
+        </div>
 
-        {/* 3. 7-BUTTON CRESTING ACTION CLUSTER: 3 LEFT + 1 CENTER + 3 RIGHT */}
+        {/* 3. 7-BUTTON ACTION CLUSTER: 3 LEFT + 1 CENTER + 3 RIGHT */}
         <div className="focus-bubble-dock">
-          {modeToast && <div className="bubble-dock-toast">{modeToast}</div>}
-
-          {/* Button 1 (Left - Small 38px): Focus Mode (Deep / Casual) */}
+          {/* Button 1: Deep Focus Bullseye (Blue ON / Grey OFF) */}
           <button
             type="button"
             className={`bubble-btn bubble-sm ${profile === "deep" ? "mode-deep" : "mode-casual"}`}
             onClick={handleToggleProfile}
-            title={profile === "deep" ? "Deep Focus: Bullseye Active (Strict Guard)" : "Casual Flow: Dual Arrows Active (Leniency)"}
+            title="Toggle focus profile"
           >
-            {profile === "deep" ? (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" opacity="0.6" />
-                <circle cx="12" cy="12" r="5" stroke="#00e5ff" strokeWidth="1.8" />
-                <circle cx="12" cy="12" r="1.6" fill="#00e5ff" />
-                <path d="M3 3l6.5 6.5" stroke="#00e5ff" strokeWidth="2.1" />
-                <path d="M5.5 9.5H9.5V5.5" stroke="#00e5ff" strokeWidth="2.1" />
-                <path d="M21 3l-6.5 6.5" stroke="#00e5ff" strokeWidth="2.1" />
-                <path d="M18.5 9.5h-4V5.5" stroke="#00e5ff" strokeWidth="2.1" />
-              </svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 8h12" />
-                <path d="M12 4l4 4-4 4" />
-                <path d="M8 16h12" />
-                <path d="M16 12l4 4-4 4" />
-              </svg>
-            )}
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="10.5" cy="13.5" r="7.5" />
+              <circle cx="10.5" cy="13.5" r="3.5" />
+              <line x1="21" y1="3" x2="10.5" y2="13.5" />
+              <polyline points="11 9 10.5 13.5 15 13" />
+            </svg>
           </button>
 
-          {/* Button 2 (Left - Medium 44px): Reset / Replay */}
+          {/* Button 2: Reset */}
           <button
             type="button"
             className="bubble-btn bubble-md"
             onClick={handleReset}
-            title="Reset Timer to Initial Duration"
+            title="Reset Timer"
           >
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
               <path d="M3 3v5h5" />
             </svg>
           </button>
 
-          {/* Button 3 (Left - Medium-Large 48px): Chime Sound Toggle */}
+          {/* Button 3: Chime Sound Toggle */}
           <button
             type="button"
             className={`bubble-btn bubble-md-lg ${isSoundEnabled ? "sound-active" : "sound-muted"}`}
             onClick={() => setIsSoundEnabled((s) => !s)}
-            title={isSoundEnabled ? "Chime Audio: Enabled" : "Chime Audio: Muted"}
+            title={isSoundEnabled ? "Chime On" : "Chime Muted"}
           >
             {isSoundEnabled ? (
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
               </svg>
             ) : (
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <line x1="23" y1="9" x2="17" y2="15" />
-                <line x1="17" y1="9" x2="23" y2="15" />
+                <line x1="22" y1="9" x2="16" y2="15" />
+                <line x1="16" y1="9" x2="22" y2="15" />
               </svg>
             )}
           </button>
 
-          {/* Button 4 (Center - Largest 66px): Play / Pause */}
+          {/* Button 4: Play / Pause */}
           <button
             type="button"
             className={`bubble-btn bubble-lg ${canvasMode === "running" ? "running" : ""}`}
@@ -541,87 +607,124 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
             title={canvasMode === "running" ? "Pause Timer" : "Start Focus"}
           >
             {canvasMode === "running" ? (
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
                 <rect x="6" y="4" width="4" height="16" rx="1.5" />
                 <rect x="14" y="4" width="4" height="16" rx="1.5" />
               </svg>
             ) : (
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="6 4 20 12 6 20 6 4" />
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="7 4 20 12 7 20 7 4" />
               </svg>
             )}
           </button>
 
-          {/* Button 5 (Right - Medium-Large 48px): +30s Fast Increment */}
+          {/* Button 5: +30s */}
           <button
             type="button"
             className="bubble-btn bubble-md-lg"
             onClick={() => handleAddSeconds(30)}
-            title="Add 30 Seconds to Timer"
+            title="Add 30 Seconds"
           >
             <span className="bubble-text-btn">+30s</span>
           </button>
 
-          {/* Button 6 (Right - Medium 44px): +5m Increment */}
+          {/* Button 6: +5m */}
           <button
             type="button"
             className="bubble-btn bubble-md"
             onClick={() => handleAddMinutes(5)}
-            title="Add 5 Minutes to Timer"
+            title="Add 5 Minutes"
           >
             <span className="bubble-text-btn">+5m</span>
           </button>
 
-          {/* Button 7 (Right - Small 38px): +15m Increment */}
+          {/* Button 7: +15m */}
           <button
             type="button"
             className="bubble-btn bubble-sm"
             onClick={() => handleAddMinutes(15)}
-            title="Add 15 Minutes to Timer"
+            title="Add 15 Minutes"
           >
             <span className="bubble-text-btn">+15m</span>
           </button>
         </div>
       </main>
 
-      {/* 4. SLIDING GLASSMORPHIC DRAWER WITH RIDING CYAN TRAPEZOID HANDLE */}
+      {/* 4. SLIDING DRAWER WITH BOLD BLUE GLOWING ARROW HANDLE */}
       <section className={`focus-analytics-drawer ${isDrawerOpen ? "open" : "closed"}`}>
-        {/* Cyan Trapezoid Handle attached to the top rim of the drawer */}
         <div
           className="drawer-trapezoid-handle"
           onClick={() => setIsDrawerOpen((prev) => !prev)}
-          title={isDrawerOpen ? "Slide Down to Timer" : "Slide Up Deep Focus Analytics & History"}
+          title={isDrawerOpen ? "Collapse Drawer" : "Expand Analytics & Saved Timers"}
         >
-          <span className="trapezoid-arrow">{isDrawerOpen ? "▼" : "▲"}</span>
+          <svg
+            className="trapezoid-chevron"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {isDrawerOpen ? <polyline points="6 9 12 15 18 9" /> : <polyline points="18 15 12 9 6 15" />}
+          </svg>
         </div>
 
         {/* Drawer Interior: 70% Left Pane (Analytics) / 30% Right Pane (Recent Timers & Trophies) */}
         <div className="drawer-body-grid">
-          {/* Left Column (70%): Deep Focus Graph + Most Used Apps & Websites */}
+          {/* Left Column (70% width, split 70% Bar Chart / 30% App Legend) */}
           <div className="drawer-left-pane">
-            {/* Deep Focus Velocity Chart */}
+            {/* Deep Focus Velocity Stacked Chart (70% Height) */}
             <div className="drawer-card deep-focus-chart-card">
               <div className="card-header-row">
                 <div>
                   <h3 className="card-title">Deep Focus Velocity</h3>
-                  <span className="card-subtitle">Daily focus distribution over the last 7 days</span>
+                  <span className="card-subtitle">7-day stacked app focus distribution</span>
                 </div>
                 <div className="card-stat-badge">
-                  <span className="badge-val">4.4h</span>
+                  <span className="badge-val">{analytics.dailyAvgHours}h</span>
                   <span className="badge-lbl">Daily Avg</span>
                 </div>
               </div>
 
-              {/* 7-Day Bar Chart */}
+              {/* Tall 7-Day Stacked Multi-App Bar Chart */}
               <div className="cyber-bar-chart">
-                {WEEKLY_METRICS.map((m) => {
-                  const maxH = 8.0;
-                  const heightPct = Math.round((m.hours / maxH) * 100);
+                {analytics.weeklyMetrics.map((m, idx) => {
+                  const heightPct = m.hours > 0 ? Math.max(6, Math.round((m.hours / maxWeeklyHours) * 100)) : 2;
+                  const segments = m.apps && m.apps.length > 0 ? m.apps : [];
+                  const dayLabelText = m.hours > 0 ? `${m.hours}h` : m.minutes ? `${m.minutes}m` : "0m";
+                  const appSummary = segments.map((s) => `${s.name} ${s.timeSpent}`).join(" · ");
                   return (
-                    <div key={m.day} className={`chart-bar-col ${m.isPeak ? "is-peak" : ""}`}>
+                    <div
+                      key={`${m.day}-${idx}`}
+                      className={`chart-bar-col ${m.isPeak ? "is-peak" : ""}`}
+                      title={appSummary || `${m.day}: ${dayLabelText}`}
+                    >
                       <div className="bar-track">
-                        <div className="bar-fill" style={{ height: `${heightPct}%` }}>
-                          <span className="bar-tooltip">{m.hours}h</span>
+                        <div className="bar-fill-stack" style={{ height: `${heightPct}%` }}>
+                          <span className="bar-tooltip">{dayLabelText}</span>
+                          {segments.length > 0 ? (
+                            segments.map((seg) => (
+                              <div
+                                key={seg.id}
+                                className="bar-app-segment"
+                                style={{
+                                  flexGrow: Math.max(1, seg.secondsSpent),
+                                  backgroundColor: seg.color || "#22d3ee",
+                                }}
+                              />
+                            ))
+                          ) : (
+                            <div
+                              className="bar-app-segment"
+                              style={{
+                                flexGrow: 1,
+                                backgroundColor: m.hours > 0 ? "#22d3ee" : "rgba(148, 163, 184, 0.25)",
+                              }}
+                            />
+                          )}
                         </div>
                       </div>
                       <span className="bar-day-label">{m.day}</span>
@@ -632,27 +735,32 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
               </div>
             </div>
 
-            {/* Most Used Apps and Websites */}
+            {/* Compact Most Used Apps Legend Strip (30% Height) */}
             <div className="drawer-card app-usage-card">
-              <div className="card-header-row">
-                <h3 className="card-title">Most Used Apps & Websites</h3>
-                <span className="card-subtitle">Tracked focus allocation during active sessions</span>
+              <div className="card-header-row compact">
+                <h3 className="card-title">Apps Used</h3>
+                <span className="card-subtitle">Color key matching bars above</span>
               </div>
 
-              <div className="app-usage-grid">
-                {APP_USAGE_DATA.map((app) => (
-                  <div key={app.id} className="app-usage-tile">
-                    <div className="tile-top-row">
-                      <span className="tile-icon">{app.icon}</span>
-                      <span className="tile-name">{app.name}</span>
-                      <span className="tile-time">{app.timeSpent}</span>
-                    </div>
-                    <div className="tile-bar-wrap">
-                      <div className="tile-bar-fill" style={{ width: `${app.percentage}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
+              {appUsage.length === 0 ? (
+                <div className="app-usage-empty">
+                  Run a focus timer to map app colors and focus time.
+                </div>
+              ) : (
+                <div className="app-legend-row">
+                  {appUsage.map((app) => {
+                    const appColor = app.color || "#22d3ee";
+                    return (
+                      <div key={app.id} className="app-legend-chip" title={`${app.name}: ${app.timeSpent} (${app.percentage}%)`}>
+                        <span className="legend-color-bar" style={{ backgroundColor: appColor }} />
+                        <span className="legend-icon-wrap">{renderAppBrandIcon(app.id, app.category, appColor)}</span>
+                        <span className="legend-name">{app.name}</span>
+                        <span className="legend-time" style={{ color: appColor }}>{app.timeSpent}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
@@ -661,7 +769,7 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
             {/* Recent Timers Section */}
             <div className="drawer-card recent-timers-card">
               <div className="card-header-row">
-                <h3 className="card-title">Recent Timers</h3>
+                <h3 className="card-title">Saved Timers</h3>
                 <span className="card-badge">{presets.length} Presets</span>
               </div>
 
@@ -671,15 +779,27 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
                     key={preset.id}
                     className="recent-timer-item"
                     onClick={() => handleSelectPreset(preset)}
-                    title={`Click to set timer to ${Math.round(preset.seconds / 60)} minutes`}
+                    title={`Load ${preset.name} (${Math.round(preset.seconds / 60)}m)`}
                   >
                     <div className="item-info">
                       <span className="item-name">{preset.name}</span>
                       <span className="item-duration">{Math.round(preset.seconds / 60)} mins</span>
                     </div>
-                    <button type="button" className="item-launch-btn">
-                      ▶
-                    </button>
+                    <div className="item-actions-group">
+                      {preset.isCustom && (
+                        <button
+                          type="button"
+                          className="item-delete-btn"
+                          onClick={(e) => handleDeletePreset(preset.id, e)}
+                          title="Delete preset"
+                        >
+                          ✕
+                        </button>
+                      )}
+                      <button type="button" className="item-launch-btn" title="Load timer">
+                        ▶
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -689,42 +809,42 @@ export const FocusTimers: React.FC<FocusTimersProps> = ({
                 type="button"
                 className="save-current-preset-btn"
                 onClick={() => {
-                  const mins = Math.round(totalSeconds / 60);
-                  const newPreset: TimerPreset = {
-                    id: `p-${Date.now()}`,
-                    name: `Focus ${mins}m`,
+                  const mins = Math.max(1, Math.round(totalSeconds / 60));
+                  callTimerEndpoint("/timers/presets", "POST", {
+                    name: timerLabel && timerLabel !== "Focus Session" ? timerLabel : `Focus ${mins}m`,
                     seconds: totalSeconds,
                     type: "focus",
-                    isCustom: true,
-                  };
-                  setPresets((prev) => [...prev, newPreset]);
+                  });
                 }}
               >
-                + Save Current ({Math.round(totalSeconds / 60)}m) as Preset
+                + Save Current ({Math.max(1, Math.round(totalSeconds / 60))}m) as Preset
               </button>
             </div>
 
-            {/* Trophies & Achievements (Bottom Right) */}
+            {/* Achievements (Bottom Right) */}
             <div className="drawer-card trophies-card">
               <div className="card-header-row">
                 <div className="trophy-title-wrap">
-                  <span className="trophy-head-icon">🏆</span>
-                  <h3 className="card-title">Achievements</h3>
+                  <h3 className="card-title">Focus Summary</h3>
                 </div>
-                <span className="trophy-streak-pill">🔥 {streakDays}d Streak</span>
+                <span className="trophy-streak-pill">{analytics.streakDays}d Streak</span>
               </div>
 
               <div className="trophies-stats-row">
                 <div className="trophy-metric-box">
-                  <span className="metric-val">{completedSessions}</span>
+                  <span className="metric-val">{analytics.completedSessions}</span>
                   <span className="metric-lbl">Sessions Done</span>
                 </div>
                 <div className="trophy-metric-box">
-                  <span className="metric-val">{Math.floor(totalFocusMinutes / 60)}h {totalFocusMinutes % 60}m</span>
+                  <span className="metric-val">
+                    {Math.floor(analytics.totalFocusMinutes / 60)}h {analytics.totalFocusMinutes % 60}m
+                  </span>
                   <span className="metric-lbl">Total Logged</span>
                 </div>
                 <div className="trophy-metric-box">
-                  <span className="metric-val">{breakCount} ({Math.round(totalBreakSeconds / 60)}m)</span>
+                  <span className="metric-val">
+                    {analytics.breakCount} ({analytics.totalBreakMinutes}m)
+                  </span>
                   <span className="metric-lbl">Breaks Taken</span>
                 </div>
               </div>
