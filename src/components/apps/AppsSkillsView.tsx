@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { IntegrationItem, DiscoveredApp } from "../../types/integrations";
 import { INITIAL_INTEGRATIONS, DISCOVERABLE_PC_APPS } from "./appPresets";
 import { AppIcon } from "./AppIcon";
@@ -54,6 +55,20 @@ export const AppsSkillsView: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimeoutRef = useRef<number | null>(null);
 
+  // Spotify OAuth PKCE & Account Tier State
+  const [spotifyAuth, setSpotifyAuth] = useState<{
+    configured: boolean;
+    connected: boolean;
+    display_name?: string | null;
+    product?: string | null;
+    playback_mode?: string;
+    redirect_uri?: string;
+  } | null>(null);
+  const [spotifyClientIdInput, setSpotifyClientIdInput] = useState("");
+  const [showSpotifySetup, setShowSpotifySetup] = useState(false);
+  const [isSpotifyConnecting, setIsSpotifyConnecting] = useState(false);
+  const spotifyPollRef = useRef<number | null>(null);
+
   // Search input ref for keyboard shortcut '/'
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -107,6 +122,109 @@ export const AppsSkillsView: React.FC = () => {
   const selectedItem = useMemo(() => {
     return integrations.find((item) => item.id === selectedItemId) || null;
   }, [integrations, selectedItemId]);
+
+  const fetchSpotifyAuthStatus = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/agent/spotify/status`);
+      if (res.ok) {
+        const data = await res.json();
+        setSpotifyAuth(data);
+        return data;
+      }
+    } catch (err) {
+      console.warn("[AppsSkillsView] Failed loading Spotify status:", err);
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    if (selectedItemId === "spotify") {
+      fetchSpotifyAuthStatus();
+    }
+    return () => {
+      if (spotifyPollRef.current) {
+        window.clearInterval(spotifyPollRef.current);
+        spotifyPollRef.current = null;
+      }
+    };
+  }, [selectedItemId]);
+
+  const handleConnectSpotify = async () => {
+    setIsSpotifyConnecting(true);
+    try {
+      const customId = spotifyClientIdInput.trim();
+      const query = customId ? `?client_id=${encodeURIComponent(customId)}` : "";
+      const res = await fetch(`${API_BASE}/agent/spotify/auth-url${query}`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.detail || "Enter a Spotify Client ID first.");
+        setIsSpotifyConnecting(false);
+        return;
+      }
+      const data = await res.json();
+      try {
+        if ("__TAURI_INTERNALS__" in window) {
+          await openUrl(data.auth_url);
+        } else {
+          window.open(data.auth_url, "_blank", "noopener,noreferrer");
+        }
+      } catch (openErr) {
+        console.warn("[AppsSkillsView] plugin-opener failed, trying window.open:", openErr);
+        window.open(data.auth_url, "_blank", "noopener,noreferrer");
+      }
+      showToast("Approve Spotify access in your browser.");
+
+      if (spotifyPollRef.current) {
+        window.clearInterval(spotifyPollRef.current);
+      }
+      let attempts = 0;
+      spotifyPollRef.current = window.setInterval(async () => {
+        attempts += 1;
+        const st = await fetchSpotifyAuthStatus();
+        if (st?.connected || attempts >= 45) {
+          if (spotifyPollRef.current) {
+            window.clearInterval(spotifyPollRef.current);
+            spotifyPollRef.current = null;
+          }
+          setIsSpotifyConnecting(false);
+          if (st?.connected) {
+            showToast(
+              `Spotify connected as ${st.display_name || "User"} (${
+                st.product === "premium" ? "Premium Web API" : "Free · Local Media Keys"
+              })`
+            );
+          }
+        }
+      }, 2000);
+    } catch (err) {
+      console.warn("[AppsSkillsView] Spotify connect error:", err);
+      showToast("Backend unreachable for Spotify login.");
+      setIsSpotifyConnecting(false);
+    }
+  };
+
+  const handleCopySpotifyRedirectUri = async () => {
+    const uri = spotifyAuth?.redirect_uri || "http://127.0.0.1:8000/agent/spotify/callback";
+    try {
+      await navigator.clipboard.writeText(uri);
+      showToast("Redirect URI copied.");
+    } catch {
+      showToast(uri);
+    }
+  };
+
+  const handleDisconnectSpotify = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/agent/spotify/disconnect`, { method: "POST" });
+      if (res.ok) {
+        const data = await res.json();
+        setSpotifyAuth(data.status || null);
+        showToast("Disconnected Spotify account.");
+      }
+    } catch (err) {
+      console.warn("[AppsSkillsView] Spotify disconnect failed:", err);
+    }
+  };
 
   // Filtered list based on Search & Tabs
   const filteredIntegrations = useMemo(() => {
@@ -531,6 +649,105 @@ export const AppsSkillsView: React.FC = () => {
             </div>
 
             <div className="drawer-content-scroll">
+              {selectedItem.id === "spotify" && (
+                <div className="spotify-auth-card">
+                  <div className="spotify-auth-top">
+                    <div className="spotify-auth-status-row">
+                      <span
+                        className={`spotify-status-dot ${
+                          spotifyAuth?.connected
+                            ? spotifyAuth.product === "premium"
+                              ? "premium"
+                              : "free"
+                            : "offline"
+                        }`}
+                      />
+                      <span
+                        className={`spotify-tier-badge ${
+                          spotifyAuth?.connected
+                            ? spotifyAuth.product === "premium"
+                              ? "premium"
+                              : "free"
+                            : "offline"
+                        }`}
+                      >
+                        {spotifyAuth?.connected
+                          ? `${spotifyAuth.display_name || "Connected"} · ${
+                              spotifyAuth.product === "premium" ? "Premium" : "Free"
+                            }`
+                          : spotifyAuth?.configured
+                          ? "Not connected"
+                          : "Client ID required"}
+                      </span>
+                    </div>
+
+                    <div className="spotify-auth-actions">
+                      {spotifyAuth?.connected ? (
+                        <>
+                          <button
+                            type="button"
+                            className="spotify-auth-btn ghost"
+                            onClick={handleConnectSpotify}
+                            disabled={isSpotifyConnecting}
+                          >
+                            Switch
+                          </button>
+                          <button
+                            type="button"
+                            className="spotify-auth-btn danger"
+                            onClick={handleDisconnectSpotify}
+                          >
+                            Disconnect
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {spotifyAuth?.configured && (
+                            <button
+                              type="button"
+                              className="spotify-auth-btn ghost"
+                              onClick={() => setShowSpotifySetup((prev) => !prev)}
+                            >
+                              {showSpotifySetup ? "Hide" : "Setup"}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="spotify-auth-btn primary"
+                            onClick={handleConnectSpotify}
+                            disabled={isSpotifyConnecting}
+                          >
+                            {isSpotifyConnecting ? "Connecting..." : "Connect"}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {(!spotifyAuth?.configured || showSpotifySetup) && !spotifyAuth?.connected && (
+                    <div className="spotify-client-setup">
+                      <input
+                        type="text"
+                        className="spotify-client-input mono"
+                        placeholder="Spotify Client ID"
+                        value={spotifyClientIdInput}
+                        onChange={(e) => setSpotifyClientIdInput(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="spotify-auth-btn ghost"
+                        onClick={handleCopySpotifyRedirectUri}
+                        title={
+                          spotifyAuth?.redirect_uri || "http://127.0.0.1:8000/agent/spotify/callback"
+                        }
+                      >
+                        Copy URI
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Tool Permissions & Capabilities (Apple-Style Clean List) */}
               <div className="drawer-tools-section">
                 <div className="tools-section-header">

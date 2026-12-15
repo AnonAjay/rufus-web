@@ -1296,3 +1296,134 @@
   color: #f8fafc;
   white-space: nowrap;
 }
+
+/* Spotify OAuth PKCE Connection Card (inside AppsSkillsView Drawer) */
+.spotify-auth-card {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spotify-auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.spotify-auth-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.spotify-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.spotify-status-dot.premium {
+  background: #1db954;
+}
+
+.spotify-status-dot.free {
+  background: #fbbf24;
+}
+
+.spotify-status-dot.offline {
+  background: #64748b;
+}
+
+.spotify-tier-badge {
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spotify-tier-badge.premium {
+  color: #e2e8f0;
+}
+
+.spotify-tier-badge.free {
+  color: #fde68a;
+}
+
+.spotify-tier-badge.offline {
+  color: #94a3b8;
+}
+
+.spotify-auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.spotify-auth-btn {
+  border-radius: 7px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.spotify-auth-btn.primary {
+  background: #1db954;
+  color: #041209;
+  font-weight: 600;
+}
+
+.spotify-auth-btn.primary:hover {
+  opacity: 0.92;
+}
+
+.spotify-auth-btn.ghost {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #cbd5e1;
+}
+
+.spotify-auth-btn.ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.spotify-auth-btn.danger {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+}
+
+.spotify-client-setup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spotify-client-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(9, 10, 15, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  color: #e2e8f0;
+  outline: none;
+}
+
+.spotify-client-input:focus {
+  border-color: #1db954;
+}
