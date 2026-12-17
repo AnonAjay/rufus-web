@@ -1,7 +1,19 @@
 import React from "react";
+import { RufusOledEyes } from "../robot/RufusOledEyes";
 import "./IslandCapsule.css";
 
-export type CapsuleFace = "idle" | "focus" | "listening" | "processing" | "speaking" | "blocked";
+export type CapsuleFace =
+  | "idle"
+  | "happy"
+  | "focus"
+  | "listening"
+  | "processing"
+  | "thinking"
+  | "sleepy"
+  | "confused"
+  | "alert"
+  | "speaking"
+  | "blocked";
 
 export type CapsuleMode =
   | "ambient"
@@ -60,12 +72,12 @@ export const IslandCapsule: React.FC<IslandCapsuleProps> = ({
       ? waveformBars.slice(0, 10)
       : [0.15, 0.35, 0.65, 0.4, 0.85, 0.7, 0.45, 0.9, 0.5, 0.2];
 
-  // Render OLED Eyes based on active face
+  // Render shared OLED Eyes across Hero, Stunts, and Island Bar
   const renderEyes = () => {
+    const mappedMood = face === "processing" ? "thinking" : face;
     return (
       <div className={`capsule-eyes face-${face}`} data-tauri-drag-region>
-        <div className="capsule-eye left" />
-        <div className="capsule-eye right" />
+        <RufusOledEyes mood={mappedMood} size="sm" framed={false} />
       </div>
     );
   };

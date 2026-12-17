@@ -37,6 +37,9 @@ export interface SettingsSnapshot {
   requestTimeoutSeconds: number;
   activePersona: string;
   personaCustomNote: string;
+  robotEnabled: boolean;
+  robotTtsEnabled: boolean;
+  robotDeviceId: string;
   defaultVoicePath: string;
   whisperModelSize: string;
   ollamaOnline: boolean;

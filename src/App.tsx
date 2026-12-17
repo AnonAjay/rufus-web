@@ -11,7 +11,9 @@ import { FocusTimers } from "./components/productivity/FocusTimers";
 import { TasksReminders } from "./components/productivity/TasksReminders";
 import { CalendarView } from "./components/productivity/CalendarView";
 import { AppsSkillsView } from "./components/apps/AppsSkillsView";
+import { RobotTelemetryView } from "./components/robot/RobotTelemetryView";
 import { StuntsView } from "./components/stunts/StuntsView";
+import { MoodVisionView } from "./components/vision/MoodVisionView";
 import { MemoryView } from "./components/memory/MemoryView";
 import { NotificationCenter } from "./components/notifications/NotificationCenter";
 import { SettingsView } from "./components/settings/SettingsView";
@@ -204,8 +206,16 @@ export const App: React.FC = () => {
               />
             )}
 
+            {/* TAB 7: ROBOT TELEMETRY (3D Hub) */}
+            {activeTab === "robot-telemetry" && (
+              <RobotTelemetryView onOpenStunts={() => setActiveTab("stunts")} />
+            )}
+
             {/* TAB 8: STUNTS */}
             {activeTab === "stunts" && <StuntsView />}
+
+            {/* TAB 8b: MOOD & VISION */}
+            {activeTab === "mood" && <MoodVisionView />}
 
             {/* TAB 9: MEMORY EXPLORER */}
             {activeTab === "memory" && <MemoryView />}
@@ -213,8 +223,6 @@ export const App: React.FC = () => {
             {/* TAB 10: LOCKED ROADMAP CAPABILITIES */}
             {(activeTab === "missions" ||
               activeTab === "smart-home" ||
-              activeTab === "robot-telemetry" ||
-              activeTab === "mood" ||
               activeTab === "agent-hub") && (
               <LockedRoadmapView tabKey={activeTab} />
             )}

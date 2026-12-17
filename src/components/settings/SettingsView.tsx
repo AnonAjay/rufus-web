@@ -7,7 +7,7 @@ import {
 import { ProviderLogo } from "./ProviderLogo";
 import "./SettingsView.css";
 
-type SettingsSection = "engine" | "voice" | "persona";
+type SettingsSection = "engine" | "voice" | "persona" | "robot";
 
 interface SettingsViewProps {
   sessionId: string;
@@ -66,11 +66,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
   const [newModelTools, setNewModelTools] = useState(true);
 
   const [personaNoteDraft, setPersonaNoteDraft] = useState("");
+  const [robotDeviceDraft, setRobotDeviceDraft] = useState("rufus-001");
+  const [robotStatus, setRobotStatus] = useState<{
+    mqttConnected: boolean;
+    online: boolean;
+    lanHost: string;
+    lastSeen: string | null;
+  } | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (settings) {
       setPersonaNoteDraft(settings.personaCustomNote || "");
+      setRobotDeviceDraft(settings.robotDeviceId || "rufus-001");
       const nextUrls: Record<string, string> = {};
       for (const p of settings.providers) {
         nextUrls[p.id] = p.baseUrl;
@@ -78,6 +86,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
       setUrlDrafts((prev) => ({ ...nextUrls, ...prev }));
     }
   }, [settings]);
+
+  useEffect(() => {
+    if (section !== "robot") return;
+    let active = true;
+    const loadRobot = async () => {
+      try {
+        const res = await fetch("http://127.0.0.1:8000/robot/status");
+        if (res.ok && active) {
+          setRobotStatus(await res.json());
+        }
+      } catch {
+        // ignore
+      }
+    };
+    loadRobot();
+    return () => {
+      active = false;
+    };
+  }, [section, settings?.robotDeviceId]);
 
   const showFlash = (msg: string) => {
     setStatusNotice(msg);
@@ -175,6 +202,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
               onClick={() => setSection("persona")}
             >
               Persona
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={section === "robot"}
+              className={`seg-pill ${section === "robot" ? "active" : ""}`}
+              onClick={() => setSection("robot")}
+            >
+              Robot
             </button>
           </div>
         </header>
@@ -538,6 +574,104 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
                       Save Note
                     </button>
                   </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {settings && section === "robot" && (
+          <div className="settings-stack">
+            <section className="settings-group">
+              <div className="settings-group-label">PHYSICAL COMPANION (ESP32 MQTT)</div>
+              <div className="settings-card">
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Enable Robot Companion</span>
+                    <span className="settings-row-sub">
+                      Forward privacy-safe notification alerts &amp; actions to ESP32 via MQTT
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`settings-switch ${settings.robotEnabled ? "on" : ""}`}
+                    onClick={() => updateGeneral({ robot_enabled: !settings.robotEnabled })}
+                    aria-pressed={settings.robotEnabled}
+                  >
+                    <span className="settings-switch-knob" />
+                  </button>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Speak Replies on Robot Speaker</span>
+                    <span className="settings-row-sub">
+                      Stream Piper TTS audio to ESP32 DAC GPIO 26 when enabled
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`settings-switch ${settings.robotTtsEnabled ? "on" : ""}`}
+                    onClick={() => updateGeneral({ robot_tts_enabled: !settings.robotTtsEnabled })}
+                    aria-pressed={settings.robotTtsEnabled}
+                  >
+                    <span className="settings-switch-knob" />
+                  </button>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">ESP32 Device ID</span>
+                    <span className="settings-row-sub">Matches RUFUS_DEVICE_ID in config.h</span>
+                  </div>
+                  <div className="settings-btn-group">
+                    <input
+                      type="text"
+                      className="settings-input compact"
+                      style={{ width: 130 }}
+                      value={robotDeviceDraft}
+                      onChange={(e) => setRobotDeviceDraft(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="settings-btn primary"
+                      onClick={async () => {
+                        await updateGeneral({ robot_device_id: robotDeviceDraft });
+                        showFlash("Device ID saved");
+                      }}
+                    >
+                      Save
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="settings-group">
+              <div className="settings-group-label">CONNECTION TELEMETRY</div>
+              <div className="settings-card">
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Mosquitto Broker (1883)</span>
+                    <span className="settings-row-sub">
+                      {robotStatus?.lanHost ? `Flash RUFUS_PC_HOST with ${robotStatus.lanHost.replace("http://", "").replace(":8000", "")}` : "Checking LAN IP…"}
+                    </span>
+                  </div>
+                  <span className={`provider-status-pill ${robotStatus?.mqttConnected ? "ready" : "muted"}`}>
+                    {robotStatus?.mqttConnected ? "Connected" : "Offline"}
+                  </span>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">ESP32 Hardware Heartbeat</span>
+                    <span className="settings-row-sub">
+                      {robotStatus?.lastSeen ? `Last seen ${new Date(robotStatus.lastSeen).toLocaleTimeString()}` : "Awaiting ESP32 boot"}
+                    </span>
+                  </div>
+                  <span className={`provider-status-pill ${robotStatus?.online ? "ready" : "muted"}`}>
+                    {robotStatus?.online ? "Online" : "Standby"}
+                  </span>
                 </div>
               </div>
             </section>

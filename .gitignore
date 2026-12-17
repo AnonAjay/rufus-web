@@ -12,6 +12,14 @@ dist
 dist-ssr
 *.local
 
+# Secrets & Tauri native build artifacts
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+src-tauri/target/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

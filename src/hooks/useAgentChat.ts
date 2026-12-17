@@ -16,7 +16,12 @@ function getOrCreateActiveSessionId(): string {
   }
 }
 
-export const useAgentChat = (initialSessionId?: string) => {
+export interface UseAgentChatOptions {
+  clientMode?: "desktop" | "island";
+}
+
+export const useAgentChat = (initialSessionId?: string, options?: UseAgentChatOptions) => {
+  const clientMode = options?.clientMode || "desktop";
   const [sessionId, setSessionId] = useState<string>(() => initialSessionId || getOrCreateActiveSessionId());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sessions, setSessions] = useState<SessionItem[]>([]);
@@ -187,6 +192,7 @@ export const useAgentChat = (initialSessionId?: string) => {
             session_id: sessionId,
             message: text.trim(),
             persona: "auto",
+            client_mode: clientMode,
             ...(sessionModelOverride.modelId
               ? {
                   model_id: sessionModelOverride.modelId,
@@ -251,6 +257,7 @@ export const useAgentChat = (initialSessionId?: string) => {
         formData.append("session_id", sessionId);
         formData.append("audio_file", audioBlob, "voice.webm");
         formData.append("persona", "auto");
+        formData.append("client_mode", clientMode);
         if (sessionModelOverride.modelId) {
           formData.append("model_id", sessionModelOverride.modelId);
           if (sessionModelOverride.provider) {

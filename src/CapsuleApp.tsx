@@ -28,8 +28,11 @@ export const CapsuleApp: React.FC = () => {
     mode: "selection",
   });
   const [activeAnswer, setActiveAnswer] = useState<ActiveAnswer | null>(null);
+  const [syncedMood, setSyncedMood] = useState<string>("idle");
 
-  const { messages, isLoading, sendVoiceMessage } = useAgentChat("rufus-capsule-session");
+  const { messages, isLoading, sendVoiceMessage } = useAgentChat("rufus-capsule-session", {
+    clientMode: "island",
+  });
   const { isRecording, waveformBars, startRecording, stopRecording } = useAudioRecorder();
 
   const broadcastRef = useRef<BroadcastChannel | null>(null);
@@ -77,8 +80,18 @@ export const CapsuleApp: React.FC = () => {
     if (activeAnswer?.badge?.type === "blocked") return "blocked";
     if (activeAnswer) return "speaking";
     if (focusData.active) return "focus";
+    if (
+      syncedMood === "listening" ||
+      syncedMood === "thinking" ||
+      syncedMood === "happy" ||
+      syncedMood === "sleepy" ||
+      syncedMood === "confused" ||
+      syncedMood === "alert"
+    ) {
+      return syncedMood;
+    }
     return "idle";
-  }, [isRecording, isLoading, activeAnswer, focusData.active]);
+  }, [isRecording, isLoading, activeAnswer, focusData.active, syncedMood]);
 
   // Target dimensions lookup
   const getTargetDimensions = useCallback((mode: CapsuleMode, isFocus: boolean): { width: number; height: number } => {
@@ -130,6 +143,8 @@ export const CapsuleApp: React.FC = () => {
       } else if (data.type === "SHOW_CAPSULE") {
         setActiveAnswer(null);
         setIsHovered(false);
+      } else if (data.type === "ROBOT_MOOD_SYNC" && data.mood) {
+        setSyncedMood(String(data.mood));
       }
     };
 

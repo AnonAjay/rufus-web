@@ -1,0 +1,243 @@
+/* =========================================================================
+   REUSABLE RUFUS OLED EYES — Shared across HeroWakeup, IslandCapsule, & Stunts
+   ========================================================================= */
+
+.rufus-oled-frame {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rufus-oled-glow {
+  position: absolute;
+  inset: -12px;
+  border-radius: 26px;
+  background: radial-gradient(circle, rgba(0, 229, 255, 0.28) 0%, rgba(15, 52, 96, 0.08) 70%, transparent 100%);
+  filter: blur(14px);
+  z-index: 0;
+  pointer-events: none;
+  transition: background 0.35s ease;
+}
+
+.rufus-oled-bezel {
+  position: relative;
+  z-index: 1;
+  background: #090a0f;
+  border: 2px solid rgba(0, 229, 255, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.55),
+    inset 0 0 14px rgba(0, 0, 0, 0.88),
+    0 0 14px rgba(0, 229, 255, 0.16);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.rufus-oled-frame.size-lg .rufus-oled-bezel {
+  width: 136px;
+  height: 72px;
+  border-radius: 20px;
+}
+
+.rufus-oled-frame.size-md .rufus-oled-bezel {
+  width: 104px;
+  height: 56px;
+  border-radius: 15px;
+}
+
+.rufus-oled-eyes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.rufus-oled-frame.size-md .rufus-oled-eyes {
+  gap: 14px;
+}
+
+.rufus-oled-eyes.bare.size-sm {
+  gap: 6px;
+}
+
+/* Base Eye Pill */
+.rufus-oled-eye {
+  background: #00e5ff;
+  box-shadow: 0 0 14px #00e5ff, 0 0 24px rgba(0, 229, 255, 0.45);
+  transition: all 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.size-lg .rufus-oled-eye {
+  width: 28px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.size-md .rufus-oled-eye {
+  width: 21px;
+  height: 29px;
+  border-radius: 7px;
+}
+
+.size-sm .rufus-oled-eye {
+  width: 9px;
+  height: 14px;
+  border-radius: 3px;
+  box-shadow: 0 0 8px #00e5ff, 0 0 14px rgba(0, 229, 255, 0.4);
+}
+
+/* Island Ambient overrides keep full-bleed squircle proportions */
+.mode-ambient .rufus-oled-eyes.size-sm {
+  gap: 6px;
+}
+.mode-ambient .rufus-oled-eyes.size-sm .rufus-oled-eye {
+  width: 14px;
+  height: 24px;
+  border-radius: 6px;
+  box-shadow: 0 0 10px #00e5ff, 0 0 18px rgba(0, 229, 255, 0.5);
+}
+
+/* =========================================================================
+   UNIFIED MOOD ANIMATIONS (Hero + Island + Stunts Eyes Tab)
+   ========================================================================= */
+
+.oled-mood-idle .rufus-oled-eye {
+  animation: oled-natural-blink 4.2s infinite ease-in-out;
+}
+
+.oled-mood-sleeping .rufus-oled-eye {
+  transform: scaleY(0.1);
+  opacity: 0.45;
+  animation: none;
+}
+
+.oled-mood-waking .rufus-oled-eye {
+  animation: oled-wake-blink 0.75s ease-in-out forwards;
+}
+
+.oled-mood-happy .rufus-oled-eye,
+.oled-mood-speaking .rufus-oled-eye {
+  background: #34d399;
+  box-shadow: 0 0 14px #34d399, 0 0 24px rgba(52, 211, 153, 0.45);
+  border-radius: 12px 12px 4px 4px;
+  transform: scaleY(0.68);
+  animation: oled-happy-bounce 0.65s infinite alternate ease-in-out;
+}
+.oled-mood-happy .rufus-oled-bezel {
+  border-color: rgba(52, 211, 153, 0.5);
+}
+
+.oled-mood-listening .rufus-oled-eye {
+  background: #38bdf8;
+  box-shadow: 0 0 16px #38bdf8, 0 0 26px rgba(56, 189, 248, 0.6);
+  transform: scale(1.06, 1.08);
+  animation: oled-listen-pulse 1.5s infinite ease-in-out;
+}
+
+.oled-mood-thinking .rufus-oled-eye {
+  background: #a78bfa;
+  box-shadow: 0 0 12px #a78bfa;
+  transform: scaleY(0.28);
+  animation: oled-think-scan 1.3s infinite alternate ease-in-out;
+}
+.oled-mood-thinking .rufus-oled-bezel {
+  border-color: rgba(167, 139, 250, 0.48);
+}
+
+.oled-mood-sleepy .rufus-oled-eye {
+  background: #64748b;
+  box-shadow: 0 0 8px rgba(100, 116, 139, 0.45);
+  transform: scaleY(0.32) translateY(3px);
+  animation: oled-sleepy-breathe 3.4s infinite ease-in-out;
+}
+.oled-mood-sleepy .rufus-oled-bezel {
+  border-color: rgba(100, 116, 139, 0.35);
+}
+
+.oled-mood-confused .rufus-oled-eye.left {
+  background: #fbbf24;
+  box-shadow: 0 0 12px #fbbf24;
+  animation: oled-confused-l 1.2s infinite alternate ease-in-out;
+}
+.oled-mood-confused .rufus-oled-eye.right {
+  background: #fbbf24;
+  box-shadow: 0 0 12px #fbbf24;
+  animation: oled-confused-r 1.2s infinite alternate ease-in-out;
+}
+.oled-mood-confused .rufus-oled-bezel {
+  border-color: rgba(251, 191, 36, 0.48);
+}
+
+.oled-mood-alert .rufus-oled-eye {
+  background: #fb7185;
+  box-shadow: 0 0 16px #fb7185, 0 0 26px rgba(251, 113, 133, 0.55);
+  animation: oled-alert-pulse 0.85s infinite alternate ease-in-out;
+}
+.oled-mood-alert .rufus-oled-bezel {
+  border-color: rgba(251, 113, 133, 0.6);
+}
+
+.oled-mood-focus .rufus-oled-eye {
+  background: rgba(0, 229, 255, 0.16);
+  border: 1.8px solid #00e5ff;
+  border-radius: 3px;
+  transform: scale(0.85, 0.65);
+  animation: none;
+}
+
+.oled-mood-blocked .rufus-oled-eye {
+  background: #fbbf24;
+  box-shadow: 0 0 10px #fbbf24;
+  transform: scaleY(0.28);
+  animation: none;
+}
+
+@keyframes oled-natural-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.08); }
+}
+
+@keyframes oled-wake-blink {
+  0% { transform: scaleY(0.1); opacity: 0.5; }
+  30% { transform: scaleY(0.85); opacity: 0.9; }
+  50% { transform: scaleY(0.1); opacity: 0.7; }
+  75% { transform: scaleY(1.05); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes oled-happy-bounce {
+  0% { transform: scaleY(0.68) translateY(1px); }
+  100% { transform: scaleY(0.62) translateY(-3px); }
+}
+
+@keyframes oled-listen-pulse {
+  0%, 100% { transform: scale(1.04, 1.05); }
+  50% { transform: scale(1.12, 1.12); }
+}
+
+@keyframes oled-think-scan {
+  0% { transform: scaleY(0.26) translate(-3px, -2px); }
+  100% { transform: scaleY(0.26) translate(3px, -2px); }
+}
+
+@keyframes oled-sleepy-breathe {
+  0%, 100% { transform: scaleY(0.26) translateY(4px); }
+  50% { transform: scaleY(0.38) translateY(2px); }
+}
+
+@keyframes oled-confused-l {
+  0% { transform: scaleY(1.05) translateX(-2px); }
+  100% { transform: scaleY(0.65) translateX(2px); }
+}
+
+@keyframes oled-confused-r {
+  0% { transform: scaleY(0.65) translateX(-2px); }
+  100% { transform: scaleY(1.05) translateX(2px); }
+}
+
+@keyframes oled-alert-pulse {
+  0% { transform: scaleY(0.75) skewY(4deg); }
+  100% { transform: scaleY(0.95) skewY(-4deg); }
+}

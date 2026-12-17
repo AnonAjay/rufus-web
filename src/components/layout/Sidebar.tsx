@@ -226,9 +226,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <button
             type="button"
-            className={`nav-item locked ${activeTab === "robot-telemetry" ? "active" : ""}`}
+            className={`nav-item ${activeTab === "robot-telemetry" ? "active" : ""}`}
             onClick={() => onSelectTab("robot-telemetry")}
-            title="Robot Hardware Telemetry (Locked)"
+            title="Robot Telemetry Hub (3D Hardware View)"
           >
             <span className="nav-icon">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -245,7 +245,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </svg>
             </span>
             <span className="nav-text">Robot Telemetry</span>
-            {renderLock()}
           </button>
 
           <button
@@ -264,9 +263,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <button
             type="button"
-            className={`nav-item locked ${activeTab === "mood" ? "active" : ""}`}
+            className={`nav-item ${activeTab === "mood" ? "active" : ""}`}
             onClick={() => onSelectTab("mood")}
-            title="Mood & Vision Context (Locked)"
+            title="Mood & Vision (Face Recognition & Emotion)"
           >
             <span className="nav-icon">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -277,7 +276,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </svg>
             </span>
             <span className="nav-text">Mood & Vision</span>
-            {renderLock()}
           </button>
         </div>
 

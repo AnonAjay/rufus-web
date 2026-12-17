@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { RufusOledEyes } from "../robot/RufusOledEyes";
 import "./HeroWakeup.css";
 
 export interface HeroWakeupProps {
@@ -48,13 +49,13 @@ export const HeroWakeup: React.FC<HeroWakeupProps> = ({ isFadingOut }) => {
 
   return (
     <div className={`hero-wakeup-container ${isFadingOut ? "fading-out" : ""}`}>
-      {/* Central Rufus OLED Wake-Up Face */}
+      {/* Central Rufus OLED Wake-Up Face (Shared Reusable Component) */}
       <div className={`hero-face-frame ${wakeState}`}>
-        <div className="hero-face-glow-ring" />
-        <div className="hero-oled-screen">
-          <div className="hero-eye left-eye" />
-          <div className="hero-eye right-eye" />
-        </div>
+        <RufusOledEyes
+          mood={wakeState === "awake" ? "idle" : wakeState}
+          size="lg"
+          framed={true}
+        />
       </div>
 
       {/* Typewriter Greeting Text */}

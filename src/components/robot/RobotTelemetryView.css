@@ -1,0 +1,296 @@
+/* =========================================================================
+   ROBOT TELEMETRY HUB - BORDERLESS FOCUS-GRADE 3D SHOWCASE
+   ========================================================================= */
+
+.telemetry-view-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 20px 32px 18px 32px;
+  background: radial-gradient(circle at 50% 48%, rgba(0, 229, 255, 0.05) 0%, rgba(10, 15, 29, 0.98) 74%);
+}
+
+/* Top Nav Bar matching FocusTimers */
+.telemetry-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  flex-shrink: 0;
+  z-index: 10;
+  gap: 12px;
+}
+
+.telemetry-title-cluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.telemetry-main-heading {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.tel-toast {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #22d3ee;
+  background: rgba(0, 229, 255, 0.1);
+  border: 1px solid rgba(0, 229, 255, 0.3);
+  border-radius: 999px;
+  padding: 4px 11px;
+}
+
+/* Unified Top-Right Status Pill */
+.telemetry-unified-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(12px);
+  font-size: 12px;
+}
+
+.tel-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.tel-dot.ok {
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+
+.tel-dot.idle {
+  background: #00e5ff;
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.65);
+}
+
+.tel-dot.warn {
+  background: #fb7185;
+}
+
+.tel-pill-primary {
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.tel-sep {
+  color: #475569;
+}
+
+.tel-pill-metric {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+/* Borderless 3D Centerpiece */
+.telemetry-stage-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+  width: 100%;
+}
+
+.rufus-3d-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.rufus-3d-canvas-host {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+/* Sleek Hover-Only Glass Tooltip */
+.rufus-hover-tooltip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  z-index: 20;
+  min-width: 195px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(10, 16, 30, 0.88);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hover-tip-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.badge-dot.tone-ok {
+  background: #34d399;
+  box-shadow: 0 0 6px #34d399;
+}
+
+.badge-dot.tone-warn {
+  background: #fb7185;
+}
+
+.badge-dot.tone-muted {
+  background: #64748b;
+}
+
+.hover-tip-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.hover-tip-state {
+  margin-left: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.hover-tip-state.tone-ok {
+  color: #34d399;
+}
+
+.hover-tip-state.tone-warn {
+  color: #fb7185;
+}
+
+.hover-tip-state.tone-muted {
+  color: #94a3b8;
+}
+
+.hover-tip-pin {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+.hover-tip-detail {
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+/* Floating Bottom Pill Dock & Slide-Up Drawer */
+.telemetry-dock-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  z-index: 15;
+}
+
+.telemetry-details-drawer {
+  width: 100%;
+  max-width: 780px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+}
+
+.tel-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tel-detail-lbl {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.tel-detail-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  color: #e2e8f0;
+}
+
+.telemetry-pill-dock {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.dock-btn {
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dock-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+}
+
+.dock-btn.accent {
+  color: #22d3ee;
+}
+
+.dock-btn.danger {
+  color: #fb7185;
+}
+
+.dock-btn.icon-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+}
+
+.dock-btn.icon-toggle.active {
+  color: #22d3ee;
+}
+
+.dock-divider {
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.08);
+}

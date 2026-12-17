@@ -1,0 +1,141 @@
+/* =========================================================================
+   ANIMATED RUFUS MOTION SVG (matches real frosted PLA chassis & blue SG90s)
+   ========================================================================= */
+
+.stunt-svg-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 86px;
+}
+
+.svg-body-rig,
+.svg-leg-front,
+.svg-leg-back,
+.svg-leg-far-front,
+.svg-leg-far-back {
+  transition: transform 0.25s ease;
+}
+
+/* Stand: gentle breathing */
+.anim-stand .svg-body-rig {
+  animation: svg-stand-breathe 2.6s infinite ease-in-out;
+}
+
+/* Sit: hind drops & back legs kick forward */
+.anim-sit .svg-body-rig {
+  transform-origin: 78px 62px;
+  animation: svg-sit-tilt 2.4s infinite ease-in-out;
+}
+.anim-sit .svg-leg-back,
+.anim-sit .svg-leg-far-back {
+  transform-origin: 39px 62px;
+  animation: svg-sit-legs 2.4s infinite ease-in-out;
+}
+
+/* Paw Wave: front leg lifts and waves */
+.anim-paw-wave .svg-leg-front {
+  transform-origin: 79px 62px;
+  animation: svg-paw-wave 1.5s infinite ease-in-out;
+}
+.anim-paw-wave .svg-body-rig {
+  transform-origin: 39px 62px;
+  transform: rotate(-5deg);
+}
+
+/* Play Bow: front dips low */
+.anim-play-bow .svg-body-rig {
+  transform-origin: 42px 62px;
+  animation: svg-play-bow 2.2s infinite ease-in-out;
+}
+.anim-play-bow .svg-leg-front {
+  transform-origin: 79px 62px;
+  animation: svg-bow-legs 2.2s infinite ease-in-out;
+}
+
+/* Wag: playful side/vertical bounce */
+.anim-wag_tail .svg-body-rig {
+  transform-origin: 60px 58px;
+  animation: svg-wag-sway 0.7s infinite alternate ease-in-out;
+}
+.anim-wag_tail .svg-leg-back,
+.anim-wag_tail .svg-leg-front {
+  transform-origin: 59px 62px;
+  animation: svg-wag-legs 0.7s infinite alternate ease-in-out;
+}
+
+/* Spin: alternating gait step */
+.anim-spin .svg-leg-front {
+  transform-origin: 79px 62px;
+  animation: svg-step-a 0.65s infinite alternate ease-in-out;
+}
+.anim-spin .svg-leg-back {
+  transform-origin: 39px 62px;
+  animation: svg-step-b 0.65s infinite alternate ease-in-out;
+}
+
+/* Freeze: static lock with amber eye highlight */
+.anim-freeze .svg-eye {
+  fill: #38bdf8;
+}
+
+/* Detach: servos dimmed / cut PWM */
+.anim-detach .svg-eye {
+  fill: #fb7185;
+  opacity: 0.65;
+}
+.anim-detach .svg-body-rig {
+  transform: translateY(3px);
+}
+
+@keyframes svg-stand-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes svg-sit-tilt {
+  0%, 100% { transform: rotate(-10deg) translateY(2px); }
+  50% { transform: rotate(-14deg) translateY(3px); }
+}
+
+@keyframes svg-sit-legs {
+  0%, 100% { transform: rotate(35deg); }
+  50% { transform: rotate(45deg); }
+}
+
+@keyframes svg-paw-wave {
+  0%, 100% { transform: rotate(-42deg); }
+  35% { transform: rotate(-72deg); }
+  65% { transform: rotate(-48deg); }
+}
+
+@keyframes svg-play-bow {
+  0%, 100% { transform: rotate(6deg) translateY(1px); }
+  50% { transform: rotate(15deg) translateY(3px); }
+}
+
+@keyframes svg-bow-legs {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(-32deg); }
+}
+
+@keyframes svg-wag-sway {
+  0% { transform: rotate(-4deg) translateY(0); }
+  100% { transform: rotate(4deg) translateY(-2px); }
+}
+
+@keyframes svg-wag-legs {
+  0% { transform: rotate(-10deg); }
+  100% { transform: rotate(10deg); }
+}
+
+@keyframes svg-step-a {
+  0% { transform: rotate(-22deg); }
+  100% { transform: rotate(22deg); }
+}
+
+@keyframes svg-step-b {
+  0% { transform: rotate(22deg); }
+  100% { transform: rotate(-22deg); }
+}
