@@ -40,6 +40,10 @@ export interface SettingsSnapshot {
   robotEnabled: boolean;
   robotTtsEnabled: boolean;
   robotDeviceId: string;
+  islandTtsMuted: boolean;
+  islandNotificationsEnabled: boolean;
+  islandMusicEnabled: boolean;
+  islandAutoCollapseSeconds: number;
   defaultVoicePath: string;
   whisperModelSize: string;
   ollamaOnline: boolean;
@@ -57,6 +61,13 @@ export interface ConnectionTestResult {
 
 function broadcastSettingsUpdated(): void {
   window.dispatchEvent(new CustomEvent(SETTINGS_SYNC_EVENT));
+  try {
+    const ch = new BroadcastChannel("rufus_agent_sync");
+    ch.postMessage({ type: "SETTINGS_UPDATED" });
+    ch.close();
+  } catch {
+    // Ignore outside browser context
+  }
 }
 
 export const useSettings = () => {
@@ -88,7 +99,21 @@ export const useSettings = () => {
       fetchSettings(false);
     };
     window.addEventListener(SETTINGS_SYNC_EVENT, onSync);
-    return () => window.removeEventListener(SETTINGS_SYNC_EVENT, onSync);
+    let ch: BroadcastChannel | null = null;
+    try {
+      ch = new BroadcastChannel("rufus_agent_sync");
+      ch.onmessage = (evt) => {
+        if (evt.data?.type === "SETTINGS_UPDATED") {
+          fetchSettings(false);
+        }
+      };
+    } catch {
+      // Ignore outside browser context
+    }
+    return () => {
+      window.removeEventListener(SETTINGS_SYNC_EVENT, onSync);
+      ch?.close();
+    };
   }, [fetchSettings]);
 
   const updateGeneral = useCallback(async (patch: Record<string, unknown>) => {

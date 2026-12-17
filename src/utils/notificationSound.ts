@@ -1,6 +1,19 @@
-/** Single shared Web Audio API chime for Rufus in-app reminder and timer notifications. */
+/** Single shared Web Audio API chime for Rufus in-app reminder and timer notifications (cross-window deduped). */
+
+const DING_LOCK_KEY = "rufus_last_ding_at";
 
 export function playNotificationDing(): void {
+  try {
+    const now = Date.now();
+    const prev = Number(localStorage.getItem(DING_LOCK_KEY) || "0");
+    if (now - prev < 900) {
+      return;
+    }
+    localStorage.setItem(DING_LOCK_KEY, String(now));
+  } catch {
+    // localStorage unavailable; proceed safely
+  }
+
   try {
     const AudioCtx =
       window.AudioContext ||

@@ -1,6 +1,5 @@
 /* ==========================================================================
-   Rufus Dynamic Island Capsule
-   Squircle Aesthetics (25% corner radius, strict glassmorphism, no ovals)
+   Rufus Dynamic Island Capsule — Compact Apple-Style Glass Squircle
    ========================================================================== */
 
 .rufus-capsule-overlay {
@@ -16,7 +15,6 @@
   user-select: none;
 }
 
-/* Base Glassmorphism Squircle Capsule */
 .island-capsule {
   display: flex;
   align-items: center;
@@ -24,22 +22,19 @@
   backdrop-filter: blur(28px) saturate(180%);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 
-    0 10px 30px rgba(0, 0, 0, 0.75),
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.78),
     0 0 16px rgba(0, 229, 255, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  transition: all 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
   box-sizing: border-box;
   position: relative;
   overflow: hidden;
 }
 
-/* ==========================================================================
-   Squircle Modes & Dimension Matrix (25% border-radius)
-   ========================================================================== */
-
-/* CASE 1: Ambient Rest (64x30 px, 15px radius) */
-.island-capsule.mode-ambient {
+/* CASE 1 & CASE 5: Ambient Split Pill (Idle | Timer | Music) & Processing (64x30) */
+.island-capsule.mode-ambient,
+.island-capsule.mode-processing {
   width: 64px;
   height: 30px;
   border-radius: 15px;
@@ -50,57 +45,106 @@
   cursor: pointer;
 }
 
+.island-capsule.mode-ambient.ambient-timer {
+  width: 136px;
+  padding: 0 11px;
+}
+
+.island-capsule.mode-ambient.ambient-music {
+  width: 112px;
+  padding: 0 11px;
+}
+
+.island-capsule.mode-ambient.ambient-timer .capsule-ambient-layout,
+.island-capsule.mode-ambient.ambient-music .capsule-ambient-layout {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ambient-timer-side.left {
+  width: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  color: #38bdf8;
+  opacity: 0.9;
+}
+
+.capsule-ambient-timer {
+  width: 34px;
+  text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.8px;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.capsule-ambient-timer.paused {
+  opacity: 0.55;
+}
+
+.capsule-mini-eq {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  width: 14px;
+  height: 15px;
+  margin: 0;
+}
+
+.mini-eq-bar {
+  width: 2.5px;
+  border-radius: 999px;
+  background: #34d399;
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.55);
+  transition: height 0.14s ease;
+}
+
+.capsule-mini-eq.playing .mini-eq-bar {
+  animation: eq-bounce 0.85s ease-in-out infinite alternate;
+}
+
+.capsule-mini-eq.paused .mini-eq-bar {
+  background: rgba(148, 163, 184, 0.55);
+  box-shadow: none;
+}
+
+@keyframes eq-bounce {
+  0% {
+    transform: scaleY(0.65);
+  }
+  100% {
+    transform: scaleY(1.15);
+  }
+}
+
 .island-capsule.mode-ambient:hover {
   border-color: rgba(0, 229, 255, 0.45);
-  box-shadow: 
+  box-shadow:
     0 10px 30px rgba(0, 0, 0, 0.85),
     0 0 20px rgba(0, 229, 255, 0.28);
 }
 
-/* CASE 2: Hovered Idle / Focus (130x36 px or 190x36 px, 12px radius) */
-.island-capsule.mode-hover {
-  min-width: 130px;
-  height: 36px;
-  border-radius: 12px;
-  padding: 0 8px;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-/* CASE 3: Wispr Flow Listening Bar (260x44 px, 12px radius) */
-.island-capsule.mode-listening {
-  width: 260px;
-  height: 44px;
-  border-radius: 12px;
-  padding: 0 10px;
-  justify-content: space-between;
-  border-color: rgba(0, 229, 255, 0.35);
-  box-shadow: 
-    0 10px 30px rgba(0, 0, 0, 0.8),
-    0 0 18px rgba(0, 229, 255, 0.22);
-}
-
-/* CASE 5: Processing & Reasoning (180x40 px, 10px radius) */
+/* Processing retains exact 64x30 footprint with chasing cyan border */
 .island-capsule.mode-processing {
-  width: 180px;
-  height: 40px;
-  border-radius: 10px;
-  padding: 0 10px;
-  gap: 8px;
-  justify-content: flex-start;
+  border-color: transparent;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.82), 0 0 18px rgba(0, 229, 255, 0.28);
 }
 
-/* Orbiting Glow Ring for Processing Mode */
 .island-capsule.mode-processing::before {
   content: "";
   position: absolute;
-  top: -2px;
-  left: -2px;
-  right: -2px;
-  bottom: -2px;
-  border-radius: 12px;
-  background: conic-gradient(from 0deg, transparent 55%, rgba(56, 189, 248, 0.85) 85%, #00e5ff 100%);
-  animation: capsule-orbit 1.8s linear infinite;
+  inset: -14px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 52%,
+    rgba(0, 229, 255, 0.65) 78%,
+    #00e5ff 100%
+  );
+  animation: capsule-orbit 1.15s linear infinite;
   z-index: 0;
   pointer-events: none;
 }
@@ -108,48 +152,50 @@
 .island-capsule.mode-processing::after {
   content: "";
   position: absolute;
-  inset: 1px;
-  border-radius: 9px;
-  background: rgba(10, 12, 18, 0.96);
+  inset: 1.8px;
+  border-radius: 13.5px;
+  background: rgba(8, 10, 15, 0.96);
   z-index: 1;
   pointer-events: none;
 }
 
 @keyframes capsule-orbit {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
-
-/* CASE 6, 8, 9: Short Answering & Action Cards (380x92 px, 14px radius) */
-.island-capsule.mode-answering_short,
-.island-capsule.mode-action_executing,
-.island-capsule.mode-action_blocked {
-  width: 380px;
-  height: 92px;
-  border-radius: 14px;
-  padding: 10px 12px;
-  align-items: stretch;
-}
-
-/* CASE 7: Long Answering Card (380x116 px, 14px radius) */
-.island-capsule.mode-answering_long {
-  width: 380px;
-  height: 116px;
-  border-radius: 14px;
-  padding: 10px 12px;
-  align-items: stretch;
-}
-
-/* ==========================================================================
-   Layout Containers
-   ========================================================================== */
 
 .capsule-ambient-layout {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   height: 100%;
+}
+
+/* CASE 2: Template-Aware Hover Bar (Idle | Timer | Music) */
+.island-capsule.mode-hover {
+  min-width: 196px;
+  height: 36px;
+  border-radius: 18px;
+  padding: 0 10px;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.island-capsule.mode-hover.hover-timer {
+  width: 312px;
+  height: 38px;
+}
+
+.island-capsule.mode-hover.hover-music {
+  width: 338px;
+  height: 40px;
 }
 
 .capsule-hover-layout {
@@ -159,40 +205,79 @@
   width: 100%;
   height: 100%;
   gap: 8px;
+  min-width: 0;
 }
 
 .capsule-hover-left {
   display: flex;
   align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
 }
 
-.capsule-focus-countdown {
+.capsule-hover-meta {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 6px;
-  background: rgba(0, 229, 255, 0.08);
-  border: 1px solid rgba(0, 229, 255, 0.2);
-  border-radius: 6px;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.12;
 }
 
-.focus-time-label {
+.hover-timer-clock {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.74rem;
+  font-size: 11.5px;
   font-weight: 700;
   color: #38bdf8;
-  letter-spacing: 0.02em;
+}
+
+.hover-track-title {
+  font-size: 11px;
+  font-weight: 650;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hover-sub-label {
+  font-size: 9.5px;
+  color: rgba(148, 163, 184, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.capsule-micro-btn.text-pill {
+  width: auto;
+  padding: 0 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #38bdf8;
+}
+
+.capsule-micro-btn.danger:hover {
+  background: rgba(248, 113, 113, 0.22);
+  color: #fca5a5;
 }
 
 .capsule-hover-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
-/* ==========================================================================
-   Wispr Flow Recording Bar
-   ========================================================================== */
+/* CASE 3: Wispr Flow Listening Bar */
+.island-capsule.mode-listening {
+  width: 260px;
+  height: 44px;
+  border-radius: 12px;
+  padding: 0 10px;
+  justify-content: space-between;
+  border-color: rgba(0, 229, 255, 0.35);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.8),
+    0 0 18px rgba(0, 229, 255, 0.22);
+}
 
 .capsule-listening-layout {
   display: flex;
@@ -204,9 +289,9 @@
 }
 
 .wispr-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 14px;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -223,15 +308,20 @@
 }
 
 .wispr-btn.cancel-btn:hover {
-  background: rgba(239, 68, 68, 0.25);
-  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.24);
+  border-color: rgba(239, 68, 68, 0.52);
   color: #ef4444;
-  transform: scale(1.08);
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
 }
 
-.wispr-btn.cancel-btn:active {
-  transform: scale(0.95);
+.wispr-btn.submit-btn {
+  background: rgba(0, 229, 255, 0.16);
+  border: 1px solid rgba(0, 229, 255, 0.42);
+  color: #00e5ff;
+}
+
+.wispr-btn.submit-btn:hover {
+  background: rgba(0, 229, 255, 0.28);
+  color: #ffffff;
 }
 
 .wispr-waveform {
@@ -239,266 +329,271 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   height: 24px;
 }
 
 .wispr-bar {
   width: 3px;
+  border-radius: 999px;
   background: #00e5ff;
-  border-radius: 1.5px;
-  min-height: 4px;
-  box-shadow: 0 0 6px rgba(0, 229, 255, 0.45);
-  transition: height 0.07s ease;
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.55);
+  transition: height 0.08s ease;
 }
 
-.wispr-btn.submit-btn {
-  background: #00e5ff;
-  border: none;
-  color: #080a0f;
-  box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
-}
-
-.wispr-btn.submit-btn:hover {
-  background: #38bdf8;
-  transform: scale(1.08);
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.65);
-}
-
-.wispr-btn.submit-btn:active {
-  transform: scale(0.95);
-}
-
-/* ==========================================================================
-   Processing Mode Layout
-   ========================================================================== */
-
-.capsule-processing-layout {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
-.capsule-processing-center {
-  flex: 1;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.processing-shimmer-text {
-  font-size: 0.74rem;
-  font-weight: 600;
-  background: linear-gradient(90deg, #94a3b8 0%, #38bdf8 50%, #94a3b8 100%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: text-shimmer 1.8s infinite linear;
-}
-
-@keyframes text-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-/* ==========================================================================
-   Two-Column Card Layout (Answering & Actions)
-   ========================================================================== */
-
-.capsule-card-layout {
-  display: flex;
+/* CASE 6-10: Apple Pill Squircle (borderless internal hierarchy, 22px pill corners) */
+.island-capsule.mode-answering_short,
+.island-capsule.mode-action_executing,
+.island-capsule.mode-action_blocked,
+.island-capsule.mode-notification {
+  width: 340px;
+  height: 78px;
+  border-radius: 22px;
+  padding: 9px 13px;
   align-items: stretch;
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.72),
+    0 0 12px rgba(0, 229, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.island-capsule.mode-answering_long {
+  width: 340px;
+  height: 90px;
+  border-radius: 22px;
+  padding: 9px 13px;
+  align-items: stretch;
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.72),
+    0 0 12px rgba(0, 229, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.capsule-squircle-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
   width: 100%;
   height: 100%;
-  gap: 10px;
 }
 
-.capsule-card-col-left {
-  width: 46px;
+.capsule-top-strip {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  padding-right: 6px;
-  flex-shrink: 0;
+  gap: 8px;
+  min-height: 20px;
 }
 
-.card-eyes-container {
+.capsule-top-left {
   display: flex;
   align-items: center;
-  justify-content: center;
-}
-
-.card-col-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.capsule-card-col-right {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  gap: 7px;
   min-width: 0;
-  overflow: hidden;
-  gap: 5px;
+  flex: 1;
 }
 
-/* Action Badges */
-.action-badge-pill {
+.capsule-app-badge {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  width: fit-content;
-  max-width: 100%;
-}
-
-.action-badge-pill.executing {
-  background: rgba(0, 229, 255, 0.12);
-  border: 1px solid rgba(0, 229, 255, 0.35);
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(0, 229, 255, 0.14);
   color: #38bdf8;
 }
 
-.badge-pulse-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #00e5ff;
-  box-shadow: 0 0 6px #00e5ff;
-  animation: pulse-dot 1.5s infinite;
+.capsule-app-badge.kind-whatsapp {
+  background: rgba(37, 211, 102, 0.16);
+  color: #4ade80;
 }
 
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.3; transform: scale(0.8); }
+.capsule-app-badge.kind-spotify {
+  background: rgba(29, 185, 84, 0.16);
+  color: #34d399;
 }
 
-.action-badge-pill.blocked {
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.45);
+.capsule-app-badge.kind-timer,
+.capsule-app-badge.kind-reminder {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+
+.capsule-compact-kicker {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: rgba(125, 211, 252, 0.92);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.capsule-compact-kicker.blocked {
   color: #fbbf24;
 }
 
-.badge-warning-icon {
-  font-size: 0.75rem;
-}
-
-.badge-text {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Short Response Bubble */
-.card-response-bubble {
-  min-width: 0;
-}
-
-.response-text {
-  margin: 0;
-  font-size: 0.75rem;
-  line-height: 1.35;
-  color: #f1f5f9;
-  font-weight: 450;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  word-break: break-word;
-}
-
-.response-text.muted {
-  color: #94a3b8;
-  font-size: 0.72rem;
-}
-
-/* Long Response Summary & CTA */
-.card-response-long {
+.capsule-top-decisions {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.response-summary-text {
-  margin: 0;
-  font-size: 0.73rem;
-  line-height: 1.3;
-  color: #cbd5e1;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  word-break: break-word;
-}
-
-.card-workstation-cta {
-  display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: rgba(0, 229, 255, 0.12);
-  border: 1px solid rgba(0, 229, 255, 0.35);
-  color: #38bdf8;
-  border-radius: 6px;
-  padding: 3px 8px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.capsule-bottom-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.capsule-bottom-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.capsule-compact-text {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.32;
+  color: rgba(241, 245, 249, 0.92);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+}
+
+.capsule-inline-link {
+  border: none;
+  background: none;
+  padding: 0;
   width: fit-content;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  font-size: 10px;
+  font-weight: 600;
+  color: #38bdf8;
+  cursor: pointer;
 }
 
-.card-workstation-cta:hover {
-  background: rgba(0, 229, 255, 0.22);
-  border-color: rgba(0, 229, 255, 0.65);
+.capsule-inline-link:hover {
+  text-decoration: underline;
+}
+
+.capsule-bottom-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.capsule-decision-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.capsule-decision-btn.approve {
+  background: rgba(52, 211, 153, 0.18);
+  color: #34d399;
+}
+
+.capsule-decision-btn.approve:hover {
+  background: rgba(52, 211, 153, 0.34);
   color: #ffffff;
-  box-shadow: 0 0 10px rgba(0, 229, 255, 0.35);
-  transform: translateX(1px);
 }
 
-/* ==========================================================================
-   Micro Controls & Buttons
-   ========================================================================== */
+.capsule-decision-btn.dismiss:hover {
+  background: rgba(248, 113, 113, 0.24);
+  color: #fca5a5;
+}
 
+.capsule-mute-corner {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(203, 213, 225, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.capsule-mute-corner:hover {
+  color: #f8fafc;
+  background: rgba(0, 229, 255, 0.18);
+}
+
+.capsule-mute-corner.muted {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.18);
+}
+
+/* Micro Buttons */
 .capsule-micro-btn {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.05);
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.06);
   color: #cbd5e1;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: all 0.18s ease;
+  transition: all 0.16s ease;
 }
 
 .capsule-micro-btn:hover {
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.2);
-  transform: scale(1.05);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
-.capsule-micro-btn:active {
-  transform: scale(0.95);
+.capsule-micro-btn.muted-active {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.14);
 }
 
-/* ==========================================================================
-   OLED Eyes Styling & Animations
-   ========================================================================== */
+.capsule-micro-btn.music-ready {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.14);
+}
+
+.capsule-micro-btn.settings-left-btn {
+  width: 18px;
+  height: 18px;
+  color: rgba(148, 163, 184, 0.72);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.capsule-micro-btn.settings-left-btn:hover {
+  color: #38bdf8;
+  background: rgba(0, 229, 255, 0.14);
+}
 
 .capsule-eyes {
   display: flex;
@@ -508,95 +603,4 @@
   background: transparent;
   border: none;
   flex-shrink: 0;
-}
-
-.capsule-eye {
-  width: 9px;
-  height: 14px;
-  background: #00e5ff;
-  border-radius: 3px;
-  box-shadow: 0 0 8px #00e5ff, 0 0 14px rgba(0, 229, 255, 0.4);
-  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Ambient eyes directly fill the capsule with zero inner border gap */
-.mode-ambient .capsule-eyes {
-  gap: 6px;
-}
-
-.mode-ambient .capsule-eye {
-  width: 14px;
-  height: 24px;
-  border-radius: 6px;
-  box-shadow: 0 0 10px #00e5ff, 0 0 18px rgba(0, 229, 255, 0.5);
-}
-
-.mode-ambient.face-focus .capsule-eye {
-  width: 13px;
-  height: 13px;
-  background: rgba(0, 229, 255, 0.15);
-  border: 2px solid #00e5ff;
-  border-radius: 3px;
-  box-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
-}
-
-/* Idle Blink */
-.face-idle .capsule-eye {
-  animation: eye-blink 4.5s infinite;
-}
-
-/* Focus Square Eyes [ ▢ ▢ ] */
-.face-focus .capsule-eye {
-  width: 10px;
-  height: 10px;
-  background: rgba(0, 229, 255, 0.15);
-  border: 1.8px solid #00e5ff;
-  border-radius: 2px;
-  box-shadow: 0 0 8px rgba(0, 229, 255, 0.4);
-  animation: none;
-}
-
-/* Listening Eyes */
-.face-listening .capsule-eye {
-  height: 15px;
-  background: #38bdf8;
-  box-shadow: 0 0 10px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.6);
-}
-
-/* Processing Radar Eyes [ — — ] */
-.face-processing .capsule-eye {
-  height: 3.5px;
-  background: #818cf8;
-  box-shadow: 0 0 8px #818cf8;
-  animation: eye-scan 1.2s infinite alternate ease-in-out;
-}
-
-/* Speaking / Answering Eyes ( ^ ^ ) */
-.face-speaking .capsule-eye {
-  border-radius: 5px 5px 2px 2px;
-  height: 11px;
-  animation: eye-bounce 0.5s infinite alternate ease-in-out;
-}
-
-/* Blocked Face */
-.face-blocked .capsule-eye {
-  height: 4px;
-  background: #fbbf24;
-  box-shadow: 0 0 8px #fbbf24;
-  border-radius: 2px;
-}
-
-@keyframes eye-blink {
-  0%, 93%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.1); }
-}
-
-@keyframes eye-scan {
-  0% { transform: translateX(-2px); }
-  100% { transform: translateX(2px); }
-}
-
-@keyframes eye-bounce {
-  0% { transform: translateY(0); }
-  100% { transform: translateY(-2px); }
 }

@@ -8,6 +8,7 @@ export interface ChatMessage {
   confidence?: number;
   modelUsed?: string;
   accuracy?: string;
+  isLive?: boolean;
   authorization?: {
     id: string;
     task: string;

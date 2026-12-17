@@ -42,6 +42,7 @@ export const App: React.FC = () => {
 
   // Layout & Navigation State
   const [activeTab, setActiveTab] = useState<NavTab>("assistant");
+  const [settingsSection, setSettingsSection] = useState<"engine" | "voice" | "persona" | "robot" | "island">("engine");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [activeFocusTask, setActiveFocusTask] = useState<string | undefined>();
 
@@ -73,6 +74,9 @@ export const App: React.FC = () => {
     channel.onmessage = (event) => {
       if (event.data?.type === "VOICE_ACTION_TRIGGERED") {
         // Voice action triggered from mini capsule
+      } else if (event.data?.type === "OPEN_ISLAND_SETTINGS") {
+        setSettingsSection("island");
+        setActiveTab("settings");
       }
     };
     return () => {
@@ -228,7 +232,9 @@ export const App: React.FC = () => {
             )}
 
             {/* TAB 12: SETTINGS */}
-            {activeTab === "settings" && <SettingsView sessionId={sessionId} />}
+            {activeTab === "settings" && (
+              <SettingsView sessionId={sessionId} initialSection={settingsSection} />
+            )}
           </div>
         </main>
       </div>

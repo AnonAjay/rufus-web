@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { ChatMessage, AgentChatResponse, AgentVoiceResponse, SessionItem } from "../types/agent";
 import { emitProductivitySync } from "../utils/productivitySync";
 
@@ -18,10 +18,26 @@ function getOrCreateActiveSessionId(): string {
 
 export interface UseAgentChatOptions {
   clientMode?: "desktop" | "island";
+  muteTts?: boolean;
 }
 
 export const useAgentChat = (initialSessionId?: string, options?: UseAgentChatOptions) => {
   const clientMode = options?.clientMode || "desktop";
+  const muteTtsRef = useRef<boolean>(Boolean(options?.muteTts));
+  muteTtsRef.current = Boolean(options?.muteTts);
+  const activeAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const stopTtsPlayback = useCallback(() => {
+    if (activeAudioRef.current) {
+      try {
+        activeAudioRef.current.pause();
+        activeAudioRef.current.currentTime = 0;
+      } catch {
+        // Ignore cleanup errors
+      }
+      activeAudioRef.current = null;
+    }
+  }, []);
   const [sessionId, setSessionId] = useState<string>(() => initialSessionId || getOrCreateActiveSessionId());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sessions, setSessions] = useState<SessionItem[]>([]);
@@ -221,6 +237,7 @@ export const useAgentChat = (initialSessionId?: string, options?: UseAgentChatOp
           confidence: data.confidence,
           modelUsed: data.model_used,
           authorization: data.authorization,
+          isLive: true,
         };
 
         setMessages((prev) => [...prev, rufusMsg]);
@@ -237,6 +254,7 @@ export const useAgentChat = (initialSessionId?: string, options?: UseAgentChatOp
             sender: "rufus",
             text: `[Error: ${errMsg}] Make sure the backend is running at ${API_BASE_URL}.`,
             timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            isLive: true,
           },
         ]);
       } finally {
@@ -295,16 +313,22 @@ export const useAgentChat = (initialSessionId?: string, options?: UseAgentChatOp
           confidence: data.confidence,
           modelUsed: data.model_used,
           authorization: data.authorization,
+          isLive: true,
         };
 
         setMessages((prev) => [...prev, userMsg, rufusMsg]);
         emitProductivitySync(data.actions);
         fetchSessions();
 
-        // In-memory playback of Piper TTS speech
-        if (data.audio_base64 && data.audio_mime_type) {
+        // In-memory playback of Piper TTS speech (honors live mute toggle)
+        if (!muteTtsRef.current && data.audio_base64 && data.audio_mime_type) {
           try {
+            stopTtsPlayback();
             const audio = new Audio(`data:${data.audio_mime_type};base64,${data.audio_base64}`);
+            activeAudioRef.current = audio;
+            audio.onended = () => {
+              if (activeAudioRef.current === audio) activeAudioRef.current = null;
+            };
             audio.play().catch((playErr) => console.warn("Audio autoplay blocked:", playErr));
           } catch (err) {
             console.warn("Audio element playback error:", err);
@@ -320,6 +344,7 @@ export const useAgentChat = (initialSessionId?: string, options?: UseAgentChatOp
             sender: "rufus",
             text: `[Voice Error: ${errMsg}]`,
             timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            isLive: true,
           },
         ]);
       } finally {
@@ -383,6 +408,8 @@ export const useAgentChat = (initialSessionId?: string, options?: UseAgentChatOp
           actionType: (data.action_type as "speech" | "action") || undefined,
           confidence: data.confidence,
           modelUsed: data.model_used,
+          authorization: data.authorization,
+          isLive: true,
         };
         setMessages((prev) => [...prev, followUpMsg]);
         emitProductivitySync(data.actions);
@@ -412,5 +439,6 @@ export const useAgentChat = (initialSessionId?: string, options?: UseAgentChatOp
     newSession,
     deleteSession,
     fetchSessions,
+    stopTtsPlayback,
   };
 };

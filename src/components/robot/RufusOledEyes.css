@@ -88,11 +88,13 @@
   box-shadow: 0 0 8px #00e5ff, 0 0 14px rgba(0, 229, 255, 0.4);
 }
 
-/* Island Ambient overrides keep full-bleed squircle proportions */
-.mode-ambient .rufus-oled-eyes.size-sm {
+/* Island Ambient & Processing keep full-bleed squircle proportions */
+.mode-ambient .rufus-oled-eyes.size-sm,
+.mode-processing .rufus-oled-eyes.size-sm {
   gap: 6px;
 }
-.mode-ambient .rufus-oled-eyes.size-sm .rufus-oled-eye {
+.mode-ambient .rufus-oled-eyes.size-sm .rufus-oled-eye,
+.mode-processing .rufus-oled-eyes.size-sm .rufus-oled-eye {
   width: 14px;
   height: 24px;
   border-radius: 6px;
@@ -117,8 +119,16 @@
   animation: oled-wake-blink 0.75s ease-in-out forwards;
 }
 
-.oled-mood-happy .rufus-oled-eye,
+/* Action & system states remain strictly cyan (#00e5ff); only emotions change hue. */
 .oled-mood-speaking .rufus-oled-eye {
+  background: #00e5ff;
+  box-shadow: 0 0 12px #00e5ff, 0 0 22px rgba(0, 229, 255, 0.5);
+  border-radius: 8px 8px 3px 3px;
+  transform: scaleY(0.78);
+  animation: oled-happy-bounce 0.55s infinite alternate ease-in-out;
+}
+
+.oled-mood-happy .rufus-oled-eye {
   background: #34d399;
   box-shadow: 0 0 14px #34d399, 0 0 24px rgba(52, 211, 153, 0.45);
   border-radius: 12px 12px 4px 4px;
@@ -129,21 +139,55 @@
   border-color: rgba(52, 211, 153, 0.5);
 }
 
+.oled-mood-sad .rufus-oled-eye {
+  background: #60a5fa;
+  box-shadow: 0 0 12px rgba(96, 165, 250, 0.55);
+  transform: scaleY(0.55) translateY(3px);
+  animation: oled-sleepy-breathe 3s infinite ease-in-out;
+}
+.oled-mood-sad .rufus-oled-bezel {
+  border-color: rgba(96, 165, 250, 0.45);
+}
+
+.oled-mood-angry .rufus-oled-eye,
+.oled-mood-disgust .rufus-oled-eye {
+  background: #fb7185;
+  box-shadow: 0 0 14px #fb7185, 0 0 22px rgba(251, 113, 133, 0.5);
+  transform: scaleY(0.55);
+  animation: oled-alert-pulse 0.85s infinite alternate ease-in-out;
+}
+.oled-mood-angry .rufus-oled-bezel,
+.oled-mood-disgust .rufus-oled-bezel {
+  border-color: rgba(251, 113, 133, 0.55);
+}
+
+.oled-mood-surprised .rufus-oled-eye {
+  background: #fde047;
+  box-shadow: 0 0 14px #fde047, 0 0 22px rgba(253, 224, 71, 0.5);
+  transform: scale(1.12, 1.14);
+}
+
+.oled-mood-fear .rufus-oled-eye {
+  background: #a78bfa;
+  box-shadow: 0 0 14px #a78bfa;
+  transform: scale(0.92, 1.1);
+}
+
 .oled-mood-listening .rufus-oled-eye {
-  background: #38bdf8;
-  box-shadow: 0 0 16px #38bdf8, 0 0 26px rgba(56, 189, 248, 0.6);
+  background: #00e5ff;
+  box-shadow: 0 0 16px #00e5ff, 0 0 26px rgba(0, 229, 255, 0.6);
   transform: scale(1.06, 1.08);
   animation: oled-listen-pulse 1.5s infinite ease-in-out;
 }
 
-.oled-mood-thinking .rufus-oled-eye {
-  background: #a78bfa;
-  box-shadow: 0 0 12px #a78bfa;
-  transform: scaleY(0.28);
-  animation: oled-think-scan 1.3s infinite alternate ease-in-out;
+  .oled-mood-thinking .rufus-oled-eye {
+  background: #00e5ff;
+  box-shadow: 0 0 12px #00e5ff, 0 0 22px rgba(0, 229, 255, 0.55);
+  transform: scale(0.92, 0.92);
+  animation: oled-think-scan 1.1s infinite alternate ease-in-out;
 }
 .oled-mood-thinking .rufus-oled-bezel {
-  border-color: rgba(167, 139, 250, 0.48);
+  border-color: rgba(0, 229, 255, 0.52);
 }
 
 .oled-mood-sleepy .rufus-oled-eye {
@@ -188,9 +232,10 @@
 }
 
 .oled-mood-blocked .rufus-oled-eye {
-  background: #fbbf24;
-  box-shadow: 0 0 10px #fbbf24;
+  background: #00e5ff;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.55);
   transform: scaleY(0.28);
+  opacity: 0.78;
   animation: none;
 }
 

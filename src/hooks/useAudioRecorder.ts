@@ -34,6 +34,7 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions = {}): AudioRe
   const animationFrameRef = useRef<number | null>(null);
   const silenceTimerRef = useRef<number | null>(null);
   const hasSpokenRef = useRef<boolean>(false);
+  const isStartingRef = useRef<boolean>(false);
 
   // Cleanup helper
   const cleanupAudioGraph = useCallback(() => {
@@ -69,6 +70,11 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions = {}): AudioRe
   }, [cleanupAudioGraph]);
 
   const startRecording = useCallback(async () => {
+    if (isStartingRef.current || mediaRecorderRef.current?.state === "recording") {
+      return;
+    }
+    isStartingRef.current = true;
+    cleanupAudioGraph();
     setError(null);
     audioChunksRef.current = [];
     startTimeRef.current = Date.now();
@@ -124,8 +130,16 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions = {}): AudioRe
         }
       };
 
+      recorder.onerror = () => {
+        mediaRecorderRef.current = null;
+        cleanupAudioGraph();
+        setIsRecording(false);
+        setError("Microphone recording error.");
+      };
+
       recorder.start();
       setIsRecording(true);
+      isStartingRef.current = false;
 
       // Start live waveform & RMS calculation loop
       const frequencyData = new Uint8Array(analyser.frequencyBinCount);
@@ -189,6 +203,8 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions = {}): AudioRe
       const msg = err?.message || "Microphone access denied.";
       setError(msg);
       setIsRecording(false);
+      mediaRecorderRef.current = null;
+      isStartingRef.current = false;
       cleanupAudioGraph();
     }
   }, [autoStopOnSilence, silenceThresholdMs, onAutoStop, cleanupAudioGraph]);
@@ -199,6 +215,8 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions = {}): AudioRe
       const duration = Date.now() - startTimeRef.current;
 
       if (!recorder || recorder.state === "inactive") {
+        mediaRecorderRef.current = null;
+        isStartingRef.current = false;
         setIsRecording(false);
         cleanupAudioGraph();
         resolve(null);
@@ -209,6 +227,8 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions = {}): AudioRe
         const mimeType = recorder.mimeType || "audio/webm";
         const blob = new Blob(audioChunksRef.current, { type: mimeType });
         audioChunksRef.current = [];
+        mediaRecorderRef.current = null;
+        isStartingRef.current = false;
 
         cleanupAudioGraph();
         setIsRecording(false);

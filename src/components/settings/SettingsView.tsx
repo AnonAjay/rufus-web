@@ -7,10 +7,11 @@ import {
 import { ProviderLogo } from "./ProviderLogo";
 import "./SettingsView.css";
 
-type SettingsSection = "engine" | "voice" | "persona" | "robot";
+type SettingsSection = "engine" | "voice" | "persona" | "robot" | "island";
 
 interface SettingsViewProps {
   sessionId: string;
+  initialSection?: SettingsSection;
 }
 
 const PERSONA_OPTIONS = [
@@ -41,7 +42,10 @@ const PERSONA_OPTIONS = [
   },
 ];
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  sessionId,
+  initialSection = "engine",
+}) => {
   const {
     settings,
     isLoading,
@@ -54,7 +58,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
     selectVoice,
   } = useSettings();
 
-  const [section, setSection] = useState<SettingsSection>("engine");
+  const [section, setSection] = useState<SettingsSection>(initialSection);
+
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
   const [expandedProvider, setExpandedProvider] = useState<string | null>(null);
   const [keyDrafts, setKeyDrafts] = useState<Record<string, string>>({});
   const [urlDrafts, setUrlDrafts] = useState<Record<string, string>>({});
@@ -211,6 +219,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
               onClick={() => setSection("robot")}
             >
               Robot
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={section === "island"}
+              className={`seg-pill ${section === "island" ? "active" : ""}`}
+              onClick={() => setSection("island")}
+            >
+              Island
             </button>
           </div>
         </header>
@@ -672,6 +689,95 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
                   <span className={`provider-status-pill ${robotStatus?.online ? "ready" : "muted"}`}>
                     {robotStatus?.online ? "Online" : "Standby"}
                   </span>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {settings && section === "island" && (
+          <div className="settings-stack">
+            <section className="settings-group">
+              <div className="settings-group-label">FLOATING ISLAND CAPSULE</div>
+              <div className="settings-card">
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Mute Island TTS Speech</span>
+                    <span className="settings-row-sub">
+                      Silence spoken laptop replies in Island Mode (synced with the pill mute toggle)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`settings-switch ${settings.islandTtsMuted ? "on" : ""}`}
+                    onClick={() => updateGeneral({ island_tts_muted: !settings.islandTtsMuted })}
+                    aria-pressed={settings.islandTtsMuted}
+                  >
+                    <span className="settings-switch-knob" />
+                  </button>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Show Alerts, Timers &amp; Reminders</span>
+                    <span className="settings-row-sub">
+                      Display compact app notifications and due reminders inside the floating pill
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`settings-switch ${settings.islandNotificationsEnabled ? "on" : ""}`}
+                    onClick={() =>
+                      updateGeneral({
+                        island_notifications_enabled: !settings.islandNotificationsEnabled,
+                      })
+                    }
+                    aria-pressed={settings.islandNotificationsEnabled}
+                  >
+                    <span className="settings-switch-knob" />
+                  </button>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Show Music Player Bar</span>
+                    <span className="settings-row-sub">
+                      Detect active Windows media (Spotify, YouTube, Browser) with waveform &amp; playback controls
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`settings-switch ${settings.islandMusicEnabled ? "on" : ""}`}
+                    onClick={() =>
+                      updateGeneral({
+                        island_music_enabled: !settings.islandMusicEnabled,
+                      })
+                    }
+                    aria-pressed={settings.islandMusicEnabled}
+                  >
+                    <span className="settings-switch-knob" />
+                  </button>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Auto-Collapse Delay</span>
+                    <span className="settings-row-sub">
+                      How long compact replies stay open before snapping back to eyes
+                    </span>
+                  </div>
+                  <select
+                    className="settings-select"
+                    value={String(settings.islandAutoCollapseSeconds ?? 6)}
+                    onChange={(e) =>
+                      updateGeneral({ island_auto_collapse_seconds: Number(e.target.value) })
+                    }
+                  >
+                    <option value="4">4 seconds</option>
+                    <option value="6">6 seconds</option>
+                    <option value="10">10 seconds</option>
+                    <option value="0">Manual close only</option>
+                  </select>
                 </div>
               </div>
             </section>
