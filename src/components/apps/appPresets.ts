@@ -524,6 +524,29 @@ export const INITIAL_INTEGRATIONS: IntegrationItem[] = [
       },
     ],
   },
+  {
+    id: "skill-weather",
+    type: "skill",
+    name: "Weather & Forecast MCP",
+    category: "Knowledge",
+    description: "Real-time temperature, humidity, wind, and multi-day weather forecasts via Open-Meteo.",
+    iconId: "weather",
+    brandColor: "#38BDF8",
+    installed: true,
+    enabled: true,
+    mcpPackage: "rufus-mcp-weather",
+    mcpStatus: "ready",
+    tools: [
+      {
+        id: "weather.read",
+        name: "Current Weather & Forecast",
+        description: "Query live weather and 5-day forecast for any city or current location.",
+        enabled: true,
+        dangerLevel: "safe",
+        actionKey: "weather.read",
+      },
+    ],
+  },
 ];
 
 export const DISCOVERABLE_PC_APPS: DiscoveredApp[] = [

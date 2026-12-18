@@ -23,6 +23,8 @@ import { useSettings } from "./hooks/useSettings";
 import "./App.css";
 
 export const App: React.FC = () => {
+  const { settings, updateGeneral } = useSettings();
+  const isDesktopTtsMuted = Boolean(settings?.desktopTtsMuted);
   const {
     messages,
     sessions,
@@ -36,9 +38,23 @@ export const App: React.FC = () => {
     loadSession,
     newSession,
     deleteSession,
-  } = useAgentChat();
-  const { settings } = useSettings();
+    stopTtsPlayback,
+  } = useAgentChat(undefined, { clientMode: "desktop", muteTts: isDesktopTtsMuted });
   const feedEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isDesktopTtsMuted) {
+      stopTtsPlayback();
+    }
+  }, [isDesktopTtsMuted, stopTtsPlayback]);
+
+  const handleToggleDesktopTtsMute = () => {
+    const nextMuted = !isDesktopTtsMuted;
+    if (nextMuted) {
+      stopTtsPlayback();
+    }
+    updateGeneral({ desktop_tts_muted: nextMuted });
+  };
 
   // Layout & Navigation State
   const [activeTab, setActiveTab] = useState<NavTab>("assistant");
@@ -129,18 +145,30 @@ export const App: React.FC = () => {
                   {messages.filter((msg) => msg.id !== "initial-welcome" && !msg.text.includes("Woof! I'm Rufus")).length === 0 ? (
                     <HeroWakeup />
                   ) : (
-                    <>
-                      {messages
-                        .filter((msg) => msg.id !== "initial-welcome" && !msg.text.includes("Woof! I'm Rufus"))
-                        .map((msg) => (
-                          <ChatBubble
-                            key={msg.id}
-                            message={msg}
-                            onApprovalDecision={decideApproval}
-                          />
-                        ))}
-                      {isLoading && <ThinkingIndicator />}
-                    </>
+                    (() => {
+                      const visibleMessages = messages.filter(
+                        (msg) => msg.id !== "initial-welcome" && !msg.text.includes("Woof! I'm Rufus")
+                      );
+                      const lastRufusIdx = visibleMessages.reduce(
+                        (acc, m, idx) => (m.sender === "rufus" ? idx : acc),
+                        -1
+                      );
+                      return (
+                        <>
+                          {visibleMessages.map((msg, idx) => (
+                            <ChatBubble
+                              key={msg.id}
+                              message={msg}
+                              isLatest={idx === lastRufusIdx}
+                              isTtsMuted={isDesktopTtsMuted}
+                              onToggleTtsMute={handleToggleDesktopTtsMute}
+                              onApprovalDecision={decideApproval}
+                            />
+                          ))}
+                          {isLoading && <ThinkingIndicator />}
+                        </>
+                      );
+                    })()
                   )}
                   <div ref={feedEndRef} />
                 </div>

@@ -35,6 +35,7 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions = {}): AudioRe
   const silenceTimerRef = useRef<number | null>(null);
   const hasSpokenRef = useRef<boolean>(false);
   const isStartingRef = useRef<boolean>(false);
+  const cancelRequestedDuringStartRef = useRef<boolean>(false);
 
   // Cleanup helper
   const cleanupAudioGraph = useCallback(() => {
@@ -74,6 +75,7 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions = {}): AudioRe
       return;
     }
     isStartingRef.current = true;
+    cancelRequestedDuringStartRef.current = false;
     cleanupAudioGraph();
     setError(null);
     audioChunksRef.current = [];
@@ -90,6 +92,14 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions = {}): AudioRe
           autoGainControl: true,
         },
       });
+      if (cancelRequestedDuringStartRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        cancelRequestedDuringStartRef.current = false;
+        isStartingRef.current = false;
+        cleanupAudioGraph();
+        setIsRecording(false);
+        return;
+      }
       streamRef.current = stream;
 
       // Set up Web Audio Analyser for live visualizer & VAD
@@ -137,7 +147,17 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions = {}): AudioRe
         setError("Microphone recording error.");
       };
 
-      recorder.start();
+      if (cancelRequestedDuringStartRef.current) {
+        cancelRequestedDuringStartRef.current = false;
+        isStartingRef.current = false;
+        mediaRecorderRef.current = null;
+        cleanupAudioGraph();
+        setIsRecording(false);
+        return;
+      }
+
+      startTimeRef.current = Date.now();
+      recorder.start(100);
       setIsRecording(true);
       isStartingRef.current = false;
 
@@ -215,6 +235,9 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions = {}): AudioRe
       const duration = Date.now() - startTimeRef.current;
 
       if (!recorder || recorder.state === "inactive") {
+        if (isStartingRef.current) {
+          cancelRequestedDuringStartRef.current = true;
+        }
         mediaRecorderRef.current = null;
         isStartingRef.current = false;
         setIsRecording(false);
@@ -233,9 +256,9 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions = {}): AudioRe
         cleanupAudioGraph();
         setIsRecording(false);
 
-        // Guard against micro-taps (< 350ms or empty payload)
-        if (duration < 350 || blob.size < 1000) {
-          setError("Hold the mic button while speaking.");
+        // Guard against micro-taps (< 220ms or empty payload)
+        if (duration < 220 || blob.size < 600) {
+          setError("Hold Alt + , while speaking.");
           resolve(null);
           return;
         }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow, LogicalPosition, LogicalSize, currentMonitor, Window } from "@tauri-apps/api/window";
 import {
   IslandCapsule,
@@ -91,6 +92,8 @@ export const CapsuleApp: React.FC = () => {
   const autoCollapseTimerRef = useRef<number | null>(null);
   const lastProcessedMsgIdRef = useRef<string | null>(null);
   const seenNotifIdsRef = useRef<Set<string>>(new Set());
+  const pttHoldActiveRef = useRef<boolean>(false);
+  const hasGlobalPttRef = useRef<boolean>(false);
   const isHoveredRef = useRef(false);
   isHoveredRef.current = isHovered;
   const isLoadingRef = useRef(isLoading);
@@ -640,14 +643,51 @@ export const CapsuleApp: React.FC = () => {
     }
   };
 
+  // Global Hold Alt + , Push-to-Talk pipeline (works even when other apps are focused)
+  useEffect(() => {
+    let active = true;
+    let unlistenStart: (() => void) | undefined;
+    let unlistenRelease: (() => void) | undefined;
+
+    const bindGlobalPtt = async () => {
+      try {
+        unlistenStart = await listen("ptt-hold-start", () => {
+          if (!active || pttHoldActiveRef.current) return;
+          pttHoldActiveRef.current = true;
+          handleStartVoice();
+        });
+        unlistenRelease = await listen("ptt-hold-release", () => {
+          if (!active || !pttHoldActiveRef.current) return;
+          pttHoldActiveRef.current = false;
+          handleSubmitVoice();
+        });
+        hasGlobalPttRef.current = true;
+      } catch {
+        hasGlobalPttRef.current = false;
+      }
+    };
+
+    bindGlobalPtt();
+    return () => {
+      active = false;
+      hasGlobalPttRef.current = false;
+      unlistenStart?.();
+      unlistenRelease?.();
+    };
+  }, [handleStartVoice, handleSubmitVoice]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && (e.key === "," || e.code === "Comma")) {
         e.preventDefault();
-        handleToggleMic();
+        if (!hasGlobalPttRef.current && !e.repeat && !pttHoldActiveRef.current) {
+          pttHoldActiveRef.current = true;
+          handleStartVoice();
+        }
       } else if (e.key === "Escape") {
         if (isRecording) {
           e.preventDefault();
+          pttHoldActiveRef.current = false;
           handleCancelVoice();
         } else if (activeAnswer || activeAlert) {
           e.preventDefault();
@@ -655,9 +695,29 @@ export const CapsuleApp: React.FC = () => {
         }
       }
     };
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (!hasGlobalPttRef.current && pttHoldActiveRef.current && (e.key === "Alt" || e.key === "," || e.code === "Comma")) {
+        e.preventDefault();
+        pttHoldActiveRef.current = false;
+        handleSubmitVoice();
+      }
+    };
+    const handleBlur = () => {
+      if (!hasGlobalPttRef.current && pttHoldActiveRef.current) {
+        pttHoldActiveRef.current = false;
+        handleSubmitVoice();
+      }
+    };
+
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isRecording, activeAnswer, activeAlert, handleCancelVoice, handleDismiss, handleToggleMic]);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleBlur);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleBlur);
+    };
+  }, [isRecording, activeAnswer, activeAlert, handleCancelVoice, handleDismiss, handleStartVoice, handleSubmitVoice]);
 
   const focusTimeFormatted = useMemo(() => {
     const minutes = Math.floor(focusData.remainingSeconds / 60);
@@ -665,12 +725,20 @@ export const CapsuleApp: React.FC = () => {
     return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
   }, [focusData.remainingSeconds]);
 
+  const inferIconFromAlert = (alert: AppNotification | null): CapsuleIconKind => {
+    if (!alert) return null;
+    if (alert.kind === "timer") return "timer";
+    if (alert.kind === "reminder") return "reminder";
+    const hay = `${alert.title} ${alert.body}`.toLowerCase();
+    if (hay.includes("whatsapp")) return "whatsapp";
+    if (hay.includes("spotify")) return "spotify";
+    if (hay.includes("timer") || hay.includes("clock")) return "timer";
+    if (hay.includes("reminder")) return "reminder";
+    return "system";
+  };
+
   const cardIcon: CapsuleIconKind = activeAlert
-    ? activeAlert.kind === "timer"
-      ? "timer"
-      : activeAlert.kind === "reminder"
-        ? "reminder"
-        : "system"
+    ? inferIconFromAlert(activeAlert)
     : activeAnswer?.iconKind ?? null;
 
   const canApprove = Boolean(

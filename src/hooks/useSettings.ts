@@ -40,6 +40,8 @@ export interface SettingsSnapshot {
   robotEnabled: boolean;
   robotTtsEnabled: boolean;
   robotDeviceId: string;
+  ttsOutputTarget?: "auto" | "robot_only" | "laptop_only";
+  desktopTtsMuted?: boolean;
   islandTtsMuted: boolean;
   islandNotificationsEnabled: boolean;
   islandMusicEnabled: boolean;

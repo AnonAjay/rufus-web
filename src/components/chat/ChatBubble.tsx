@@ -7,6 +7,9 @@ import "./ChatBubble.css";
 
 export interface ChatBubbleProps {
   message: ChatMessage;
+  isLatest?: boolean;
+  isTtsMuted?: boolean;
+  onToggleTtsMute?: () => void;
   onApprovalDecision?: (
     messageId: string,
     decision: "approved" | "denied" | "edited",
@@ -14,7 +17,13 @@ export interface ChatBubbleProps {
   ) => void;
 }
 
-export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, onApprovalDecision }) => {
+export const ChatBubble: React.FC<ChatBubbleProps> = ({
+  message,
+  isLatest = false,
+  isTtsMuted = false,
+  onToggleTtsMute,
+  onApprovalDecision,
+}) => {
   const isUser = message.sender === "user";
 
   if (isUser) {
@@ -51,7 +60,7 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, onApprovalDecis
       {/* Left Column: Rufus Logo & Barely Visible Timestamp Beneath */}
       <div className="rufus-left-col">
         <div className="rufus-dialog-logo" title="Rufus System Core">
-          <RufusEyesLogo size={14} glow={true} animated={true} />
+          <RufusEyesLogo size={14} glow={isLatest} animated={isLatest} />
         </div>
         <span className="rufus-logo-time" title="Response Generation Time">
           {message.timestamp}
@@ -60,12 +69,38 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, onApprovalDecis
 
       {/* Main Rufus Dialog Box */}
       <div className="rufus-dialog-box">
-        {/* Top Header: Right-aligned Action */}
+        {/* Top Header: Right-aligned Action + TTS Mute Toggle */}
         <div className="rufus-dialog-top">
           <div className="rufus-dialog-name">Rufus</div>
-          <div className="rufus-dialog-action">
-            <span className="action-prefix">action:</span>
-            <span className="action-value">{actionText}</span>
+          <div className="rufus-dialog-top-controls">
+            {onToggleTtsMute && (
+              <button
+                type="button"
+                className={`rufus-bubble-mute-btn ${isTtsMuted ? "muted" : ""}`}
+                onClick={onToggleTtsMute}
+                title={isTtsMuted ? "Unmute Rufus voice (TTS)" : "Mute Rufus voice (TTS)"}
+                aria-label={isTtsMuted ? "Unmute Rufus voice" : "Mute Rufus voice"}
+                aria-pressed={isTtsMuted}
+              >
+                {isTtsMuted ? (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <line x1="23" y1="9" x2="17" y2="15" />
+                    <line x1="17" y1="9" x2="23" y2="15" />
+                  </svg>
+                ) : (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                  </svg>
+                )}
+              </button>
+            )}
+            <div className="rufus-dialog-action">
+              <span className="action-prefix">action:</span>
+              <span className="action-value">{actionText}</span>
+            </div>
           </div>
         </div>
 

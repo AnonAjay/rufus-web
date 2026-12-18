@@ -638,6 +638,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                 <div className="settings-row">
                   <div className="settings-row-info">
+                    <span className="settings-row-title">TTS Output Gate (Prevent Double Speech)</span>
+                    <span className="settings-row-sub">
+                      Route voice replies exclusively to the Robot when online, or fall back to Laptop
+                    </span>
+                  </div>
+                  <select
+                    className="settings-select"
+                    value={settings.ttsOutputTarget || "auto"}
+                    onChange={(e) =>
+                      updateGeneral({ tts_output_target: e.target.value })
+                    }
+                  >
+                    <option value="auto">Auto (Robot if Online)</option>
+                    <option value="robot_only">Robot Only</option>
+                    <option value="laptop_only">Laptop Only</option>
+                  </select>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
                     <span className="settings-row-title">ESP32 Device ID</span>
                     <span className="settings-row-sub">Matches RUFUS_DEVICE_ID in config.h</span>
                   </div>
