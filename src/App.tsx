@@ -11,7 +11,9 @@ import { FocusTimers } from "./components/productivity/FocusTimers";
 import { TasksReminders } from "./components/productivity/TasksReminders";
 import { CalendarView } from "./components/productivity/CalendarView";
 import { AppsSkillsView } from "./components/apps/AppsSkillsView";
+import { RobotTelemetryView } from "./components/robot/RobotTelemetryView";
 import { StuntsView } from "./components/stunts/StuntsView";
+import { MoodVisionView } from "./components/vision/MoodVisionView";
 import { MemoryView } from "./components/memory/MemoryView";
 import { NotificationCenter } from "./components/notifications/NotificationCenter";
 import { SettingsView } from "./components/settings/SettingsView";
@@ -21,6 +23,8 @@ import { useSettings } from "./hooks/useSettings";
 import "./App.css";
 
 export const App: React.FC = () => {
+  const { settings, updateGeneral } = useSettings();
+  const isDesktopTtsMuted = Boolean(settings?.desktopTtsMuted);
   const {
     messages,
     sessions,
@@ -34,12 +38,27 @@ export const App: React.FC = () => {
     loadSession,
     newSession,
     deleteSession,
-  } = useAgentChat();
-  const { settings } = useSettings();
+    stopTtsPlayback,
+  } = useAgentChat(undefined, { clientMode: "desktop", muteTts: isDesktopTtsMuted });
   const feedEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isDesktopTtsMuted) {
+      stopTtsPlayback();
+    }
+  }, [isDesktopTtsMuted, stopTtsPlayback]);
+
+  const handleToggleDesktopTtsMute = () => {
+    const nextMuted = !isDesktopTtsMuted;
+    if (nextMuted) {
+      stopTtsPlayback();
+    }
+    updateGeneral({ desktop_tts_muted: nextMuted });
+  };
 
   // Layout & Navigation State
   const [activeTab, setActiveTab] = useState<NavTab>("assistant");
+  const [settingsSection, setSettingsSection] = useState<"engine" | "voice" | "persona" | "robot" | "island">("engine");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [activeFocusTask, setActiveFocusTask] = useState<string | undefined>();
 
@@ -71,6 +90,9 @@ export const App: React.FC = () => {
     channel.onmessage = (event) => {
       if (event.data?.type === "VOICE_ACTION_TRIGGERED") {
         // Voice action triggered from mini capsule
+      } else if (event.data?.type === "OPEN_ISLAND_SETTINGS") {
+        setSettingsSection("island");
+        setActiveTab("settings");
       }
     };
     return () => {
@@ -123,18 +145,30 @@ export const App: React.FC = () => {
                   {messages.filter((msg) => msg.id !== "initial-welcome" && !msg.text.includes("Woof! I'm Rufus")).length === 0 ? (
                     <HeroWakeup />
                   ) : (
-                    <>
-                      {messages
-                        .filter((msg) => msg.id !== "initial-welcome" && !msg.text.includes("Woof! I'm Rufus"))
-                        .map((msg) => (
-                          <ChatBubble
-                            key={msg.id}
-                            message={msg}
-                            onApprovalDecision={decideApproval}
-                          />
-                        ))}
-                      {isLoading && <ThinkingIndicator />}
-                    </>
+                    (() => {
+                      const visibleMessages = messages.filter(
+                        (msg) => msg.id !== "initial-welcome" && !msg.text.includes("Woof! I'm Rufus")
+                      );
+                      const lastRufusIdx = visibleMessages.reduce(
+                        (acc, m, idx) => (m.sender === "rufus" ? idx : acc),
+                        -1
+                      );
+                      return (
+                        <>
+                          {visibleMessages.map((msg, idx) => (
+                            <ChatBubble
+                              key={msg.id}
+                              message={msg}
+                              isLatest={idx === lastRufusIdx}
+                              isTtsMuted={isDesktopTtsMuted}
+                              onToggleTtsMute={handleToggleDesktopTtsMute}
+                              onApprovalDecision={decideApproval}
+                            />
+                          ))}
+                          {isLoading && <ThinkingIndicator />}
+                        </>
+                      );
+                    })()
                   )}
                   <div ref={feedEndRef} />
                 </div>
@@ -204,8 +238,16 @@ export const App: React.FC = () => {
               />
             )}
 
+            {/* TAB 7: ROBOT TELEMETRY (3D Hub) */}
+            {activeTab === "robot-telemetry" && (
+              <RobotTelemetryView onOpenStunts={() => setActiveTab("stunts")} />
+            )}
+
             {/* TAB 8: STUNTS */}
             {activeTab === "stunts" && <StuntsView />}
+
+            {/* TAB 8b: MOOD & VISION */}
+            {activeTab === "mood" && <MoodVisionView />}
 
             {/* TAB 9: MEMORY EXPLORER */}
             {activeTab === "memory" && <MemoryView />}
@@ -213,14 +255,14 @@ export const App: React.FC = () => {
             {/* TAB 10: LOCKED ROADMAP CAPABILITIES */}
             {(activeTab === "missions" ||
               activeTab === "smart-home" ||
-              activeTab === "robot-telemetry" ||
-              activeTab === "mood" ||
               activeTab === "agent-hub") && (
               <LockedRoadmapView tabKey={activeTab} />
             )}
 
             {/* TAB 12: SETTINGS */}
-            {activeTab === "settings" && <SettingsView sessionId={sessionId} />}
+            {activeTab === "settings" && (
+              <SettingsView sessionId={sessionId} initialSection={settingsSection} />
+            )}
           </div>
         </main>
       </div>

@@ -7,10 +7,11 @@ import {
 import { ProviderLogo } from "./ProviderLogo";
 import "./SettingsView.css";
 
-type SettingsSection = "engine" | "voice" | "persona";
+type SettingsSection = "engine" | "voice" | "persona" | "robot" | "island";
 
 interface SettingsViewProps {
   sessionId: string;
+  initialSection?: SettingsSection;
 }
 
 const PERSONA_OPTIONS = [
@@ -41,7 +42,10 @@ const PERSONA_OPTIONS = [
   },
 ];
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  sessionId,
+  initialSection = "engine",
+}) => {
   const {
     settings,
     isLoading,
@@ -54,7 +58,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
     selectVoice,
   } = useSettings();
 
-  const [section, setSection] = useState<SettingsSection>("engine");
+  const [section, setSection] = useState<SettingsSection>(initialSection);
+
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
   const [expandedProvider, setExpandedProvider] = useState<string | null>(null);
   const [keyDrafts, setKeyDrafts] = useState<Record<string, string>>({});
   const [urlDrafts, setUrlDrafts] = useState<Record<string, string>>({});
@@ -66,11 +74,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
   const [newModelTools, setNewModelTools] = useState(true);
 
   const [personaNoteDraft, setPersonaNoteDraft] = useState("");
+  const [robotDeviceDraft, setRobotDeviceDraft] = useState("rufus-001");
+  const [robotStatus, setRobotStatus] = useState<{
+    mqttConnected: boolean;
+    online: boolean;
+    lanHost: string;
+    lastSeen: string | null;
+  } | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (settings) {
       setPersonaNoteDraft(settings.personaCustomNote || "");
+      setRobotDeviceDraft(settings.robotDeviceId || "rufus-001");
       const nextUrls: Record<string, string> = {};
       for (const p of settings.providers) {
         nextUrls[p.id] = p.baseUrl;
@@ -78,6 +94,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
       setUrlDrafts((prev) => ({ ...nextUrls, ...prev }));
     }
   }, [settings]);
+
+  useEffect(() => {
+    if (section !== "robot") return;
+    let active = true;
+    const loadRobot = async () => {
+      try {
+        const res = await fetch("http://127.0.0.1:8000/robot/status");
+        if (res.ok && active) {
+          setRobotStatus(await res.json());
+        }
+      } catch {
+        // ignore
+      }
+    };
+    loadRobot();
+    return () => {
+      active = false;
+    };
+  }, [section, settings?.robotDeviceId]);
 
   const showFlash = (msg: string) => {
     setStatusNotice(msg);
@@ -175,6 +210,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
               onClick={() => setSection("persona")}
             >
               Persona
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={section === "robot"}
+              className={`seg-pill ${section === "robot" ? "active" : ""}`}
+              onClick={() => setSection("robot")}
+            >
+              Robot
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={section === "island"}
+              className={`seg-pill ${section === "island" ? "active" : ""}`}
+              onClick={() => setSection("island")}
+            >
+              Island
             </button>
           </div>
         </header>
@@ -538,6 +591,213 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ sessionId }) => {
                       Save Note
                     </button>
                   </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {settings && section === "robot" && (
+          <div className="settings-stack">
+            <section className="settings-group">
+              <div className="settings-group-label">PHYSICAL COMPANION (ESP32 MQTT)</div>
+              <div className="settings-card">
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Enable Robot Companion</span>
+                    <span className="settings-row-sub">
+                      Forward privacy-safe notification alerts &amp; actions to ESP32 via MQTT
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`settings-switch ${settings.robotEnabled ? "on" : ""}`}
+                    onClick={() => updateGeneral({ robot_enabled: !settings.robotEnabled })}
+                    aria-pressed={settings.robotEnabled}
+                  >
+                    <span className="settings-switch-knob" />
+                  </button>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Speak Replies on Robot Speaker</span>
+                    <span className="settings-row-sub">
+                      Stream Piper TTS audio to ESP32 DAC GPIO 26 when enabled
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`settings-switch ${settings.robotTtsEnabled ? "on" : ""}`}
+                    onClick={() => updateGeneral({ robot_tts_enabled: !settings.robotTtsEnabled })}
+                    aria-pressed={settings.robotTtsEnabled}
+                  >
+                    <span className="settings-switch-knob" />
+                  </button>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">TTS Output Gate (Prevent Double Speech)</span>
+                    <span className="settings-row-sub">
+                      Route voice replies exclusively to the Robot when online, or fall back to Laptop
+                    </span>
+                  </div>
+                  <select
+                    className="settings-select"
+                    value={settings.ttsOutputTarget || "auto"}
+                    onChange={(e) =>
+                      updateGeneral({ tts_output_target: e.target.value })
+                    }
+                  >
+                    <option value="auto">Auto (Robot if Online)</option>
+                    <option value="robot_only">Robot Only</option>
+                    <option value="laptop_only">Laptop Only</option>
+                  </select>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">ESP32 Device ID</span>
+                    <span className="settings-row-sub">Matches RUFUS_DEVICE_ID in config.h</span>
+                  </div>
+                  <div className="settings-btn-group">
+                    <input
+                      type="text"
+                      className="settings-input compact"
+                      style={{ width: 130 }}
+                      value={robotDeviceDraft}
+                      onChange={(e) => setRobotDeviceDraft(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="settings-btn primary"
+                      onClick={async () => {
+                        await updateGeneral({ robot_device_id: robotDeviceDraft });
+                        showFlash("Device ID saved");
+                      }}
+                    >
+                      Save
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="settings-group">
+              <div className="settings-group-label">CONNECTION TELEMETRY</div>
+              <div className="settings-card">
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Mosquitto Broker (1883)</span>
+                    <span className="settings-row-sub">
+                      {robotStatus?.lanHost ? `Flash RUFUS_PC_HOST with ${robotStatus.lanHost.replace("http://", "").replace(":8000", "")}` : "Checking LAN IP…"}
+                    </span>
+                  </div>
+                  <span className={`provider-status-pill ${robotStatus?.mqttConnected ? "ready" : "muted"}`}>
+                    {robotStatus?.mqttConnected ? "Connected" : "Offline"}
+                  </span>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">ESP32 Hardware Heartbeat</span>
+                    <span className="settings-row-sub">
+                      {robotStatus?.lastSeen ? `Last seen ${new Date(robotStatus.lastSeen).toLocaleTimeString()}` : "Awaiting ESP32 boot"}
+                    </span>
+                  </div>
+                  <span className={`provider-status-pill ${robotStatus?.online ? "ready" : "muted"}`}>
+                    {robotStatus?.online ? "Online" : "Standby"}
+                  </span>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {settings && section === "island" && (
+          <div className="settings-stack">
+            <section className="settings-group">
+              <div className="settings-group-label">FLOATING ISLAND CAPSULE</div>
+              <div className="settings-card">
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Mute Island TTS Speech</span>
+                    <span className="settings-row-sub">
+                      Silence spoken laptop replies in Island Mode (synced with the pill mute toggle)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`settings-switch ${settings.islandTtsMuted ? "on" : ""}`}
+                    onClick={() => updateGeneral({ island_tts_muted: !settings.islandTtsMuted })}
+                    aria-pressed={settings.islandTtsMuted}
+                  >
+                    <span className="settings-switch-knob" />
+                  </button>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Show Alerts, Timers &amp; Reminders</span>
+                    <span className="settings-row-sub">
+                      Display compact app notifications and due reminders inside the floating pill
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`settings-switch ${settings.islandNotificationsEnabled ? "on" : ""}`}
+                    onClick={() =>
+                      updateGeneral({
+                        island_notifications_enabled: !settings.islandNotificationsEnabled,
+                      })
+                    }
+                    aria-pressed={settings.islandNotificationsEnabled}
+                  >
+                    <span className="settings-switch-knob" />
+                  </button>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Show Music Player Bar</span>
+                    <span className="settings-row-sub">
+                      Detect active Windows media (Spotify, YouTube, Browser) with waveform &amp; playback controls
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`settings-switch ${settings.islandMusicEnabled ? "on" : ""}`}
+                    onClick={() =>
+                      updateGeneral({
+                        island_music_enabled: !settings.islandMusicEnabled,
+                      })
+                    }
+                    aria-pressed={settings.islandMusicEnabled}
+                  >
+                    <span className="settings-switch-knob" />
+                  </button>
+                </div>
+
+                <div className="settings-row">
+                  <div className="settings-row-info">
+                    <span className="settings-row-title">Auto-Collapse Delay</span>
+                    <span className="settings-row-sub">
+                      How long compact replies stay open before snapping back to eyes
+                    </span>
+                  </div>
+                  <select
+                    className="settings-select"
+                    value={String(settings.islandAutoCollapseSeconds ?? 6)}
+                    onChange={(e) =>
+                      updateGeneral({ island_auto_collapse_seconds: Number(e.target.value) })
+                    }
+                  >
+                    <option value="4">4 seconds</option>
+                    <option value="6">6 seconds</option>
+                    <option value="10">10 seconds</option>
+                    <option value="0">Manual close only</option>
+                  </select>
                 </div>
               </div>
             </section>
